@@ -17,14 +17,16 @@ function stats(ensName: string): UserStats {
   const decisions: Record<Decision, number> = { ALLOW: 0, BLOCK_AND_SAVE: 0, NEEDS_APPROVAL: 0 };
   let savedTotalInr = 0;
   let savedTotalHbar = 0;
+  let savedTotalUsdc = 0;
   for (const d of mine) {
     decisions[d.decision.decision]++;
     if (d.decision.decision === "BLOCK_AND_SAVE") {
       savedTotalInr += d.amountInr;
       savedTotalHbar += d.decision.amountHbar ?? 0;
+      savedTotalUsdc += d.decision.usdcOut ?? 0;
     }
   }
-  return { ensName, savedTotalInr, savedTotalHbar: Math.round(savedTotalHbar * 1e4) / 1e4, decisions };
+  return { ensName, savedTotalInr, savedTotalHbar: Math.round(savedTotalHbar * 1e4) / 1e4, savedTotalUsdc: Math.round(savedTotalUsdc * 1e6) / 1e6, decisions };
 }
 
 function validate(b: unknown): DecisionRequest {

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { Client, TopicCreateTransaction, TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
 import { ecdsaKey, hashscanUrl, requireEnv } from "./client.ts";
 import { mirrorTxId } from "./transfer.ts";
-import type { HcsCommitment, TxRef } from "./types.ts";
+import type { HcsCommitment, LogEntry, TxRef } from "./types.ts";
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -55,11 +55,7 @@ export async function submitCommitment(
 // ---- Reader (mirror node) ----
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
 
-export interface TopicEntry {
-  sequence: number;
-  consensusTimestamp: string;
-  commitment: HcsCommitment;
-}
+export type TopicEntry = LogEntry;
 
 function parseEntry(m: { sequence_number: number; consensus_timestamp: string; message: string }): TopicEntry | undefined {
   try {

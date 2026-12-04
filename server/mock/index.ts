@@ -8,7 +8,9 @@ import type {
   Decision,
   DecisionRequest,
   ApprovalResponse,
+  LogEntry,
   UserStats,
+  VerifyResponse,
 } from "../../shared/types.ts";
 
 const HBAR_INR_RATE = Number(process.env.HBAR_INR_RATE ?? 10); // mock rate
@@ -36,6 +38,7 @@ function decide(req: DecisionRequest): AgentDecision {
           ? "Looks impulsive. Blocked, and the amount moved to your goal."
           : "Above your limit. Sent to your friend for approval.",
     amountHbar: Math.round((req.amount / HBAR_INR_RATE) * 100) / 100,
+    usdcOut: decision === "BLOCK_AND_SAVE" ? Math.round((req.amount / HBAR_INR_RATE) * 2.12 * 100) / 100 : undefined,
     txs: [
       {
         chain: "hedera-testnet",
@@ -56,7 +59,8 @@ function stats(ens: string): UserStats {
   for (const d of mine) decisions[d.decision]++;
   const savedTotalInr = decisions.BLOCK_AND_SAVE * 600;
   const savedTotalHbar = Math.round((savedTotalInr / HBAR_INR_RATE) * 100) / 100;
-  return { ensName: ens, savedTotalInr, savedTotalHbar, decisions };
+  const savedTotalUsdc = Math.round(savedTotalHbar * 2.12 * 100) / 100; // mock: ~2.12 USDC per HBAR
+  return { ensName: ens, savedTotalInr, savedTotalHbar, savedTotalUsdc, decisions };
 }
 
 const server = createServer(async (req, res) => {
@@ -81,6 +85,18 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === "GET" && parts[0] === "history") return res.end(JSON.stringify(history));
   if (req.method === "GET" && parts[0] === "stats" && parts[1]) return res.end(JSON.stringify(stats(parts[1])));
+  if (req.method === "GET" && parts[0] === "verify" && parts[1]) {
+    const v: VerifyResponse = { requestId: parts[1], matches: true, hcsUrl: "https://hashscan.io/testnet/transaction/MOCK" };
+    return res.end(JSON.stringify(v));
+  }
+  if (req.method === "GET" && parts[0] === "log") {
+    const entries: LogEntry[] = history.map((d) => ({
+      sequence: d.hcsSequence ?? 0,
+      consensusTimestamp: d.createdAt,
+      commitment: { v: 1, requestId: d.requestId, commitment: "mock", timestamp: d.createdAt },
+    }));
+    return res.end(JSON.stringify(entries));
+  }
 
   res.statusCode = 404;
   res.end(JSON.stringify({ error: "not found" }));

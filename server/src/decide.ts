@@ -36,6 +36,7 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
   const verdict = await engine.decide(req, rules, buildContext(req.userEnsName));
   const { userClient, saveClient } = clients();
   const txs: TxRef[] = [];
+  let usdcOut: number | undefined;
 
   // Server owns the money moves. The engine only decides.
   if (verdict.decision === "ALLOW") {
@@ -48,6 +49,7 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
       const swap = await swapHbarForUsdc(userClient, amountHbar);
       console.log(`swap ok: quote ${swap.quoteUsdc} USDC, got ${swap.actualUsdc ?? "?"} USDC`);
       txs.push(swap.tx);
+      usdcOut = swap.actualUsdc;
     } catch (e) {
       console.error(`swap failed, falling back to plain transfer: ${(e as Error).message.slice(0, 300)}`);
       txs.push(await transferHbar(userClient, requireEnv("HEDERA_USER_ID"), requireEnv("HEDERA_SAVINGS_ID"), amountHbar, "SAVINGS"));
@@ -87,6 +89,7 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     requestId,
     ...verdict,
     amountHbar,
+    usdcOut,
     txs,
     hcsSequence: hcs.sequence,
     approval: verdict.decision === "NEEDS_APPROVAL" ? "PENDING" : undefined,

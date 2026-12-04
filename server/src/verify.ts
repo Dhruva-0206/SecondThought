@@ -1,16 +1,10 @@
-// GET /verify/:requestId and GET /log. These shapes are local to the server for now
-// (TODO: propose them for shared/types.ts through a contract-change issue).
+// GET /verify/:requestId and GET /log. Response types are in shared/types.ts.
 import { makeCommitment } from "../hedera/hcs.ts";
-import { readTopic, readTopicMessage, type TopicEntry } from "../hedera/hcs.ts";
+import { readTopic, readTopicMessage } from "../hedera/hcs.ts";
+import type { LogEntry, VerifyResponse } from "../../shared/types.ts";
 import { requireEnv } from "../hedera/client.ts";
 import { getOpening } from "./store.ts";
 
-export interface VerifyResponse {
-  requestId: string;
-  matches: boolean;
-  hcsUrl: string;
-}
-export type LogEntry = TopicEntry;
 
 export async function verify(requestId: string): Promise<VerifyResponse | undefined> {
   const o = getOpening(requestId);

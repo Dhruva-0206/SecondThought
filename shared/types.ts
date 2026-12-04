@@ -40,6 +40,7 @@ export interface AgentDecision {
   saveAgentSays: string;
   finalReason: string;
   amountHbar?: number; // amount converted at decision time
+  usdcOut?: number; // USDC received into savings (BLOCK_AND_SAVE swap); absent if the fallback transfer ran
   txs: TxRef[];
   hcsSequence?: number;
   approval?: ApprovalState;
@@ -50,6 +51,7 @@ export interface UserStats {
   ensName: string;
   savedTotalInr: number;
   savedTotalHbar: number;
+  savedTotalUsdc: number; // USDC received from savings swaps
   decisions: Record<Decision, number>;
 }
 
@@ -93,14 +95,32 @@ export interface ApprovalResponse {
   state: ApprovalState;
 }
 
+// GET /verify/:requestId: recomputes a commitment from the private opening and compares it with the HCS message.
+export interface VerifyResponse {
+  requestId: string;
+  matches: boolean;
+  hcsUrl: string; // HashScan link of the HCS message
+}
+
+// GET /log: one HCS topic message with a commitment (newest first). Never contains item or merchant.
+export interface LogEntry {
+  sequence: number;
+  consensusTimestamp: string;
+  commitment: HcsCommitment;
+}
+
 // Server endpoints (base URL from env):
 // POST /decide              body DecisionRequest -> AgentDecision
 // GET  /approval/:requestId                      -> ApprovalResponse
 // GET  /history/:ensName                         -> AgentDecision[]
 // GET  /stats/:ensName                           -> UserStats
+// GET  /verify/:requestId                        -> VerifyResponse
+// GET  /log                                      -> LogEntry[]
 export const ENDPOINTS = {
   decide: "/decide",
   approval: (id: string) => `/approval/${id}`,
   history: (ens: string) => `/history/${ens}`,
   stats: (ens: string) => `/stats/${ens}`,
+  verify: (id: string) => `/verify/${id}`,
+  log: "/log",
 } as const;
