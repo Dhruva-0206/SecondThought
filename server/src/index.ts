@@ -8,6 +8,7 @@ import { hbarInrRate } from "./config.ts";
 import { decisionById, decisionsFor } from "./store.ts";
 import { UnknownEnsUser, readApproval } from "../ens/read.ts";
 import { getMarket } from "../uniswap/market.ts";
+import { resolveAllFor, resolveApproval } from "./approval.ts";
 import { HttpError, createUser } from "../ens/users.ts";
 
 if (typeof process.loadEnvFile === "function") {
@@ -63,10 +64,9 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "GET" && parts[0] === "approval" && parts[1]) {
       // Live read of the ENS text record secondthought.approval.<requestId> on the user's name (cached 3 s).
-      const d = decisionById(parts[1]);
-      if (!d) return send(404, { error: "unknown requestId" });
-      const body: ApprovalResponse = { state: await readApproval(d.ensName, parts[1]) };
-      return send(200, body);
+      // The first time it is APPROVED the server pays or swaps once and returns the outcome here.
+      const body: ApprovalResponse | undefined = await resolveApproval(parts[1]);
+      return body ? send(200, body) : send(404, { error: "unknown requestId" });
     }
     if (req.method === "GET" && parts[0] === "market" && parts[1]) {
       const m = await getMarket(parts[1], { demo: url.searchParams.get("demo") === "1" });
@@ -81,6 +81,7 @@ const server = createServer(async (req, res) => {
       return send(200, await createUser(name, ip));
     }
     if (req.method === "GET" && parts[0] === "history" && parts[1]) {
+      await resolveAllFor(parts[1]).catch(() => undefined); // never show a stale PENDING after the friend answered
       return send(200, decisionsFor(parts[1]).map((d) => d.decision));
     }
     if (req.method === "GET" && parts[0] === "stats" && parts[1]) return send(200, stats(parts[1]));

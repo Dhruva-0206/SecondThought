@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { AgentDecision, ApprovalState, Decision } from "@shared/types";
+import type { AgentDecision, ApprovalOutcome, ApprovalState, Decision } from "@shared/types";
 import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
 import { chipsFor } from "./TxChip";
+import { useFriendName } from "./useFriendName";
 
 export const verdictStyle: Record<Decision, { label: string; cls: string }> = {
   ALLOW: { label: "Allowed", cls: "border-emerald-500/50 bg-emerald-500/10 text-emerald-300" },
@@ -36,36 +37,52 @@ export function Bubbles({ d }: { d: AgentDecision }) {
 }
 
 // Polls /approval every 3 s while PENDING so the card updates when the friend answers on ENS.
-export function useApproval(d: AgentDecision): ApprovalState | undefined {
-  const [state, setState] = useState<ApprovalState | undefined>(d.decision === "NEEDS_APPROVAL" ? d.approval ?? "PENDING" : undefined);
+export function useApproval(d: AgentDecision): { state?: ApprovalState; outcome?: ApprovalOutcome } {
+  const [res, setRes] = useState<{ state?: ApprovalState; outcome?: ApprovalOutcome }>(
+    d.decision === "NEEDS_APPROVAL" ? { state: d.approval ?? "PENDING", outcome: d.outcome } : {},
+  );
   useEffect(() => {
     if (d.decision !== "NEEDS_APPROVAL") return;
     let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       try {
         const r = await api.approval(d.requestId);
-        if (!stop) setState(r.state);
-        if (r.state !== "PENDING") return;
+        if (!stop) setRes({ state: r.state, outcome: r.outcome });
+        // Done once the friend refused, or the server paid/swapped (the first APPROVED poll executes and takes a few seconds).
+        if (r.state === "REFUSED" || (r.state === "APPROVED" && r.outcome?.result === "EXECUTED")) return;
       } catch { /* keep trying */ }
       if (!stop) timer = setTimeout(tick, 3000);
     };
-    let timer = setTimeout(tick, 3000);
+    timer = setTimeout(tick, 3000);
     return () => { stop = true; clearTimeout(timer); };
   }, [d.requestId, d.decision]);
-  return state;
+  return res;
 }
 
-export function ApprovalLine({ state }: { state: ApprovalState }) {
+export function ApprovalLine({ state, outcome, friend = "your friend" }: { state: ApprovalState; outcome?: ApprovalOutcome; friend?: string }) {
   if (state === "PENDING")
     return (
       <div className="flex items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-sm text-sky-200">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" /> Waiting for your friend to answer on ENS…
+        <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" /> Waiting for {friend} to answer on ENS…
       </div>
     );
-  return state === "APPROVED" ? (
-    <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">Your friend approved this on ENS ✓</div>
-  ) : (
-    <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">Your friend refused this on ENS ✗</div>
+  if (state === "REFUSED")
+    return <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">Refused by {friend} on ENS ✗ Nothing moved.</div>;
+  if (!outcome)
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" /> Approved by {friend} ✓ Paying now…
+      </div>
+    );
+  if (outcome.result === "FAILED")
+    return <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">Approved by {friend}, but it could not be executed. {outcome.note}</div>;
+  return (
+    <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+      <div>Approved by {friend} → {outcome.amountHbar !== undefined ? "paid" : "swapped"} ✓</div>
+      {outcome.note && <div className="text-xs text-emerald-100/80">{outcome.note}</div>}
+      <div className="flex flex-wrap gap-2">{chipsFor({ txs: outcome.txs })}</div>
+    </div>
   );
 }
 
@@ -91,7 +108,8 @@ export function Amounts({ d }: { d: AgentDecision }) {
 }
 
 export function DecisionView({ d }: { d: AgentDecision }) {
-  const approval = useApproval(d);
+  const { state: approval, outcome } = useApproval(d);
+  const friend = useFriendName();
   return (
     <div className="space-y-4">
       <Bubbles d={d} />
@@ -104,7 +122,7 @@ export function DecisionView({ d }: { d: AgentDecision }) {
           <VerdictBadge decision={d.decision} />
         </div>
         <p className="text-sm">{d.finalReason}</p>
-        {approval && <ApprovalLine state={approval} />}
+        {approval && <ApprovalLine state={approval} outcome={outcome} friend={friend} />}
         {d.swap?.error && <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">Swap did not run: {d.swap.error}</div>}
         {d.swap?.capped && <div className="text-xs text-muted">Demo cap: the swap was limited to {d.swap.amountInEth} ETH.</div>}
         {d.swap && !d.swap.error && <div className="text-xs text-muted">Quote {d.swap.quoteOut} {d.swap.tokenOut}, minimum {d.swap.minOut} (2% slippage), received {d.swap.actualOut}.</div>}

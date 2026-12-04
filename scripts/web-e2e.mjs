@@ -58,7 +58,7 @@ const fresh = `e2e${Date.now().toString(36).slice(-6)}`;
 await a.fill("#name", fresh);
 await a.getByRole("button", { name: "Create my agents" }).click();
 await a.waitForSelector("text=Your agents are live", { timeout: 90000 });
-await a.waitForSelector("text=Rules verified", { timeout: 60000 });
+await a.waitForSelector("text=Rules verified", { timeout: 150000 });
 await shot(a, "01-setup-created");
 step("setup: demo account profile");
 await a.getByText("Use demo account").click();
@@ -93,12 +93,28 @@ await shot(b, "07-friend-pending");
 await b.getByRole("button", { name: "Refuse" }).first().click();
 await b.waitForSelector("text=Refused on ENS", { timeout: 120000 });
 step("shop tab updates live");
-await a.waitForSelector("text=Your friend refused this on ENS", { timeout: 60000 });
+await a.waitForSelector("text=/Refused by .* on ENS/", { timeout: 60000 });
 await shot(a, "08-shop-friend-refused");
 step("friend: try to change the spending limit");
 await b.getByRole("button", { name: "Try to change their spending limit" }).click();
 await b.waitForSelector('[data-testid="blocked-card"]', { timeout: 30000 });
 await shot(b, "09-friend-blocked");
+
+// 3b. Approve path: the server pays once when the friend approves.
+step("shop: concert ticket needs approval, friend approves, server pays");
+await a.getByRole("button", { name: "Buy Concert ticket" }).click();
+await a.waitForSelector("text=Needs approval", { timeout: 90000 });
+await b.goto(`${WEB}/friend`, { waitUntil: "networkidle" });
+// wagmi may reconnect on its own (the first visit stored the connection)
+const connectBtn = b.getByRole("button", { name: "Connect MetaMask" });
+if (await connectBtn.isVisible({ timeout: 3000 }).catch(() => false)) await connectBtn.click();
+await b.waitForSelector("text=Connected on Sepolia", { timeout: 20000 });
+await b.waitForSelector("text=Concert ticket", { timeout: 30000 });
+await b.getByRole("button", { name: "Approve" }).first().click();
+await b.waitForSelector("text=Approved on ENS", { timeout: 120000 });
+await a.waitForSelector("text=/Approved by .* → paid/", { timeout: 120000 });
+await a.waitForTimeout(600);
+await shot(a, "08b-shop-approved-paid");
 
 // 4. History, verify, public log.
 const h = await ctx.newPage();

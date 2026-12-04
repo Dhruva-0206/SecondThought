@@ -83,6 +83,7 @@ export default function FriendPage() {
       await publicClient.waitForTransactionReceipt({ hash });
       setLastTx({ hash, text: `${value === "APPROVED" ? "Approved" : "Refused"} on ENS` });
       setAnswered(true);
+      void api.approval(d.requestId).catch(() => undefined); // nudges the server to act on the answer right away
       setRows((rs) => rs.map((r) => (r.d.requestId === d.requestId ? { ...r, state: value } : r)));
     } catch (e) {
       setActionError(explain(e));
