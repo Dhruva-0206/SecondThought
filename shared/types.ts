@@ -1,4 +1,4 @@
-// SecondThought shared contract (v5).
+// SecondThought shared contract (v6).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -39,6 +39,8 @@ export interface AgentDecision {
   spendAgentSays: string;
   saveAgentSays: string;
   finalReason: string;
+  amountInr?: number; // the request amount, so history and the friend can show it
+  item?: string; // what the user wanted to buy/trade. Shown to the user and their friend only, never on-chain or in HCS
   amountHbar?: number; // amount converted at decision time
   usdcOut?: number; // USDC received into savings (BLOCK_AND_SAVE swap); absent if the fallback transfer ran
   txs: TxRef[];

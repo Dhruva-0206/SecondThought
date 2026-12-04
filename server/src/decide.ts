@@ -113,6 +113,8 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
   const result: AgentDecision = {
     requestId,
     ...verdict,
+    amountInr: req.amount,
+    item: req.item,
     amountHbar,
     usdcOut,
     txs,
