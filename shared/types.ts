@@ -1,5 +1,5 @@
-// SecondThought shared contract.
-// FROZEN: only Shantanu changes this file. Open a `contract-change` issue for changes.
+// SecondThought shared contract (v2).
+// Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
 export type RequestKind = "PURCHASE" | "TRADE";
@@ -8,9 +8,9 @@ export type ApprovalState = "PENDING" | "APPROVED" | "REFUSED";
 export interface UserRules {
   ensName: string; // "shantanu.secondthought.eth"
   monthlyBudget: number; // INR, for display
-  perPurchaseLimit: number; // above this -> NEEDS_APPROVAL
+  perPurchaseLimit: number; // INR; above this -> NEEDS_APPROVAL
   goalName: string;
-  goalAmount: number;
+  goalAmount: number; // INR
   friendEnsName: string;
   rulesHash: string; // must match the ENS text record
 }
@@ -18,11 +18,19 @@ export interface UserRules {
 export interface DecisionRequest {
   kind: RequestKind;
   userEnsName: string;
-  amount: number;
+  amount: number; // always INR. The server converts to HBAR with HBAR_INR_RATE.
   item?: string; // PURCHASE
   merchant?: string; // PURCHASE (or from UPI QR)
   tokenIn?: string; // TRADE
   tokenOut?: string; // TRADE
+}
+
+// One on-chain transaction produced by a decision.
+export interface TxRef {
+  chain: "hedera-testnet" | "sepolia";
+  kind: "PAYMENT" | "SAVINGS" | "DEFI" | "SWAP" | "HCS";
+  txId: string;
+  url: string; // HashScan / Etherscan link
 }
 
 export interface AgentDecision {
@@ -31,7 +39,8 @@ export interface AgentDecision {
   spendAgentSays: string;
   saveAgentSays: string;
   finalReason: string;
-  txLinks: string[]; // HashScan / Etherscan links
+  amountHbar?: number; // amount converted at decision time
+  txs: TxRef[];
   hcsSequence?: number;
   approval?: ApprovalState;
   createdAt: string; // ISO time
@@ -39,13 +48,54 @@ export interface AgentDecision {
 
 export interface UserStats {
   ensName: string;
-  savedTotal: number;
+  savedTotalInr: number;
+  savedTotalHbar: number;
   decisions: Record<Decision, number>;
+}
+
+// Input the server gives the agent module besides the request and rules.
+export interface DecisionContext {
+  budgetLeftInr: number;
+  goalProgressInr: number;
+  recentDecisions: AgentDecision[];
+  priceChangePct?: number; // TRADE
+  volatility?: number; // TRADE
+}
+
+// The agent module (server/agents). The server calls it, then does the money moves.
+export interface AgentEngine {
+  decide(
+    req: DecisionRequest,
+    rules: UserRules,
+    ctx: DecisionContext,
+  ): Promise<Pick<AgentDecision, "decision" | "spendAgentSays" | "saveAgentSays" | "finalReason">>;
+}
+
+// Message posted to the HCS topic for each decision.
+// commitment = sha256(requestId|decision|amountInr|rulesHash|promptHash|timestamp|salt)
+// The salt stays server-side. Never put item or merchant on-chain.
+export interface HcsCommitment {
+  v: 1;
+  requestId: string;
+  commitment: string;
+  timestamp: string; // ISO time
+}
+
+// Friend approval: an ENS text record on the user's name.
+// Key = approvalRecordKey(requestId). Value = "APPROVED" | "REFUSED". No record = PENDING.
+// The friend writes it on ENS. The server only reads it (there is no write endpoint).
+export const APPROVAL_RECORD_PREFIX = "secondthought.approval.";
+export const approvalRecordKey = (requestId: string) => `${APPROVAL_RECORD_PREFIX}${requestId}`;
+export type ApprovalRecordValue = Exclude<ApprovalState, "PENDING">;
+
+// Response of GET /approval/:requestId (reads the ENS record above).
+export interface ApprovalResponse {
+  state: ApprovalState;
 }
 
 // Server endpoints (base URL from env):
 // POST /decide              body DecisionRequest -> AgentDecision
-// GET  /approval/:requestId                      -> { state: ApprovalState }
+// GET  /approval/:requestId                      -> ApprovalResponse
 // GET  /history/:ensName                         -> AgentDecision[]
 // GET  /stats/:ensName                           -> UserStats
 export const ENDPOINTS = {
