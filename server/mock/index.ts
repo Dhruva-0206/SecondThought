@@ -10,6 +10,7 @@ import type {
   ApprovalResponse,
   CreateUserResponse,
   LogEntry,
+  MarketSnapshot,
   UserStats,
   VerifyResponse,
 } from "../../shared/types.ts";
@@ -101,6 +102,15 @@ const server = createServer(async (req, res) => {
     return res.end(JSON.stringify(entries));
   }
 
+  if (req.method === "GET" && parts[0] === "market" && parts[1]) {
+    const demo = url.searchParams.get("demo") === "1";
+    const m: MarketSnapshot = {
+      token: parts[1].toUpperCase(), quote: "USDC", priceNow: 3000, priceChangePct2h: demo ? 25 : 1.2, volatility: 0.35,
+      poolAddress: "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640", poolUrl: "https://etherscan.io/address/0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+      source: "uniswap-v3-mainnet", demo: demo || undefined, fetchedAt: new Date().toISOString(),
+    };
+    return res.end(JSON.stringify(m));
+  }
   if (req.method === "POST" && url.pathname === "/users") {
     let body = "";
     for await (const chunk of req) body += chunk;
