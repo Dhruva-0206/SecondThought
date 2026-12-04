@@ -1,0 +1,13 @@
+{
+  "_note": "Demo rules. TODO: read UserRules from ENS (issue #12). No secrets here.",
+  "rules": {
+    "ensName": "demo.secondthought.eth",
+    "monthlyBudget": 20000,
+    "perPurchaseLimit": 1000,
+    "goalName": "Emergency fund",
+    "goalAmount": 50000,
+    "friendEnsName": "friend.secondthought.eth",
+    "rulesHash": "demo-rules-v0"
+  },
+  "impulseKeywords": ["zomato", "swiggy", "sneakers", "gadget", "late-night", "flash sale", "lottery"]
+}

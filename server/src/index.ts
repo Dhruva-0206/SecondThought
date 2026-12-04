@@ -1,0 +1,72 @@
+// Real server. Run: pnpm server:dev (port 8788; the mock stays on 8787).
+import { createServer } from "node:http";
+import type { ApprovalResponse, Decision, DecisionRequest, UserStats } from "../../shared/types.ts";
+import { decide } from "./decide.ts";
+import { placeholderEngine } from "./engine.ts";
+import { hbarInrRate } from "./config.ts";
+import { decisionsFor } from "./store.ts";
+
+if (typeof process.loadEnvFile === "function") {
+  try { process.loadEnvFile(".env"); } catch { /* .env is optional here; hedera/client.ts reports missing vars */ }
+}
+const engine = placeholderEngine; // swap in Shantanu's engine here
+
+function stats(ensName: string): UserStats {
+  const mine = decisionsFor(ensName);
+  const decisions: Record<Decision, number> = { ALLOW: 0, BLOCK_AND_SAVE: 0, NEEDS_APPROVAL: 0 };
+  let savedTotalInr = 0;
+  let savedTotalHbar = 0;
+  for (const d of mine) {
+    decisions[d.decision.decision]++;
+    if (d.decision.decision === "BLOCK_AND_SAVE") {
+      savedTotalInr += d.amountInr;
+      savedTotalHbar += d.decision.amountHbar ?? 0;
+    }
+  }
+  return { ensName, savedTotalInr, savedTotalHbar: Math.round(savedTotalHbar * 1e4) / 1e4, decisions };
+}
+
+function validate(b: unknown): DecisionRequest {
+  const r = b as Partial<DecisionRequest>;
+  if (r?.kind !== "PURCHASE" && r?.kind !== "TRADE") throw new Error('kind must be "PURCHASE" or "TRADE"');
+  if (typeof r.userEnsName !== "string" || !r.userEnsName) throw new Error("userEnsName is required");
+  if (typeof r.amount !== "number" || !(r.amount > 0)) throw new Error("amount (INR) must be a positive number");
+  return r as DecisionRequest;
+}
+
+const server = createServer(async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "content-type");
+  res.setHeader("Content-Type", "application/json");
+  if (req.method === "OPTIONS") return res.end();
+  const send = (code: number, body: unknown) => { res.statusCode = code; res.end(JSON.stringify(body)); };
+
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  try {
+    if (req.method === "POST" && url.pathname === "/decide") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      let parsed: DecisionRequest;
+      try { parsed = validate(JSON.parse(body)); } catch (e) { return send(400, { error: (e as Error).message }); }
+      return send(200, await decide(engine, parsed));
+    }
+    if (req.method === "GET" && parts[0] === "approval" && parts[1]) {
+      // TODO: read ENS text record secondthought.approval.<requestId> (issue #12/#13).
+      const body: ApprovalResponse = { state: "PENDING" };
+      return send(200, body);
+    }
+    if (req.method === "GET" && parts[0] === "history" && parts[1]) {
+      return send(200, decisionsFor(parts[1]).map((d) => d.decision));
+    }
+    if (req.method === "GET" && parts[0] === "stats" && parts[1]) return send(200, stats(parts[1]));
+    return send(404, { error: "not found" });
+  } catch (e) {
+    console.error("request failed:", (e as Error).message);
+    return send(500, { error: (e as Error).message });
+  }
+});
+
+const port = Number(process.env.SERVER_PORT ?? 8788);
+hbarInrRate(); // fail fast if the rate is missing
+server.listen(port, () => console.log(`real server on http://localhost:${port}`));
