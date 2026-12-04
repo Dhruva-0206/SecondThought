@@ -9,7 +9,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "mock": "tsx server/mock/index.ts",
-    "status": "bash scripts/status.sh"
+    "status": "bash scripts/status.sh",
+    "hedera:setup": "tsx server/hedera/setup.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

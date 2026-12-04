@@ -39,3 +39,11 @@ export async function mirrorHas(path: string, tries = 10): Promise<boolean> {
   }
   return false;
 }
+
+// HBAR balance from the mirror node (AccountBalanceQuery is deprecated in the SDK).
+export async function balanceHbar(accountId: string): Promise<number> {
+  const res = await fetch(`${MIRROR}/accounts/${accountId}`);
+  if (!res.ok) throw new Error(`Mirror node: account ${accountId} not found (${res.status}).`);
+  const body = (await res.json()) as { balance: { balance: number } };
+  return body.balance.balance / 1e8; // tinybars -> HBAR
+}
