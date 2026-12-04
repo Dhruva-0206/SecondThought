@@ -1,6 +1,6 @@
 import { createConfig, http } from "wagmi";
 import { sepolia } from "wagmi/chains";
-import { injected } from "wagmi/connectors";
+import { injected } from "@wagmi/core";
 import { SEPOLIA_RPC } from "./config";
 
 // MetaMask (injected wallet) on Sepolia only. The web app never holds a key.

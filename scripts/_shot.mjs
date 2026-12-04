@@ -1,0 +1,13 @@
+import { chromium } from "playwright-core";
+const b = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+const p = await b.newPage({ viewport: { width: 1000, height: 900 } });
+const errs = [];
+p.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
+p.on("pageerror", (e) => errs.push("PAGEERROR " + e.message.slice(0, 200)));
+await p.goto("http://localhost:3000/", { waitUntil: "networkidle", timeout: 90000 });
+await p.getByText("Use demo account").click();
+await p.waitForSelector("text=Agent profile", { timeout: 30000 });
+await p.waitForTimeout(3000);
+await p.screenshot({ path: "docs/screenshots/_setup-test.png", fullPage: true });
+console.log("errors:", errs);
+await b.close();
