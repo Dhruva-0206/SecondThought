@@ -2,7 +2,7 @@
 import { createServer } from "node:http";
 import type { ApprovalResponse, Decision, DecisionRequest, UserStats } from "../../shared/types.ts";
 import { decide } from "./decide.ts";
-import { placeholderEngine } from "./engine.ts";
+import { engine } from "../agents/index.ts";
 import { log, verify } from "./verify.ts";
 import { hbarInrRate } from "./config.ts";
 import { decisionsFor } from "./store.ts";
@@ -10,7 +10,6 @@ import { decisionsFor } from "./store.ts";
 if (typeof process.loadEnvFile === "function") {
   try { process.loadEnvFile(".env"); } catch { /* .env is optional here; hedera/client.ts reports missing vars */ }
 }
-const engine = placeholderEngine; // swap in Shantanu's engine here
 
 function stats(ensName: string): UserStats {
   const mine = decisionsFor(ensName);

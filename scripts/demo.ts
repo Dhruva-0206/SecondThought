@@ -45,7 +45,12 @@ try {
       d.decision, body.item ?? "", String(body.amount), d.decision === "NEEDS_APPROVAL" ? "-" : String(d.amountHbar),
       d.usdcOut !== undefined ? String(d.usdcOut) : "-", main?.url ?? "", v.matches ? "yes" : "NO",
     ]);
-    console.log(`${d.decision}: ${body.item} -> ${d.txs.map((t) => `${t.kind} ${t.url}`).join(" | ")}`);
+    console.log(`
+${d.decision}: ${body.item} (₹${body.amount})`);
+    console.log(`  Spend agent: ${d.spendAgentSays}`);
+    console.log(`  Save agent:  ${d.saveAgentSays}`);
+    console.log(`  Reason:      ${d.finalReason}`);
+    console.log(`  Txs:         ${d.txs.map((t) => `${t.kind} ${t.url}`).join(" | ")}`);
   }
 
   const head = ["decision", "item", "₹", "HBAR", "USDC saved", "HashScan link", "verified"];

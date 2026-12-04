@@ -5,6 +5,8 @@ import type { AgentDecision } from "../../shared/types.ts";
 export interface StoredDecision {
   ensName: string;
   amountInr: number;
+  kind: "PURCHASE" | "TRADE";
+  category?: string; // PURCHASE: from the rule layer, used for the weekly category count
   decision: AgentDecision;
 }
 
