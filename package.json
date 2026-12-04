@@ -14,7 +14,8 @@
     "test:contract": "tsx scripts/contract-test.ts",
     "status": "bash scripts/status.sh",
     "hedera:setup": "tsx server/hedera/setup.ts",
-    "hedera:associate": "tsx server/hedera/associate.ts"
+    "hedera:associate": "tsx server/hedera/associate.ts",
+    "hedera:swap": "tsx server/hedera/swap-demo.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

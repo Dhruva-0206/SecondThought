@@ -55,3 +55,19 @@ export function clientFor(role: string): Client {
     ecdsaKey(requireEnv(`HEDERA_${role}_KEY`)),
   );
 }
+
+// Safety cap for any single transfer or swap on testnet.
+export const MAX_HBAR = 20;
+export function assertWithinCap(amountHbar: number): void {
+  if (!(amountHbar > 0) || amountHbar > MAX_HBAR) {
+    throw new Error(`Amount ${amountHbar} HBAR is outside the allowed range (0, ${MAX_HBAR}].`);
+  }
+}
+
+// Token balance (in whole tokens) from the mirror node; 0 if not associated.
+export async function tokenBalance(accountId: string, tokenId: string, decimals: number): Promise<number> {
+  const res = await fetch(`${MIRROR}/accounts/${accountId}/tokens?token.id=${tokenId}`);
+  if (!res.ok) return 0;
+  const body = (await res.json()) as { tokens: { balance: number }[] };
+  return (body.tokens[0]?.balance ?? 0) / 10 ** decimals;
+}

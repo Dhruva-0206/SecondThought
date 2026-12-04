@@ -27,6 +27,9 @@ for (const { role } of ROLES) {
 }
 
 
+console.log("\n== 1b. Associate SAVINGS with USDC ==");
+await associateSavings();
+
 console.log("\n== 2. Transfer: 1 HBAR USER -> SAVINGS ==");
 if (process.env.HEDERA_DEMO_TRANSFER_TX) {
   console.log(`  already done: ${hashscanUrl("transaction", process.env.HEDERA_DEMO_TRANSFER_TX)}`);
