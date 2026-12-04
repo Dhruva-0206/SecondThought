@@ -7,9 +7,11 @@ import type {
   ApprovalState,
   Decision,
   DecisionRequest,
+  ApprovalResponse,
   UserStats,
 } from "../../shared/types.ts";
 
+const HBAR_INR_RATE = Number(process.env.HBAR_INR_RATE ?? 10); // mock rate
 const history: AgentDecision[] = [];
 const approvals = new Map<string, ApprovalState>();
 
@@ -33,7 +35,15 @@ function decide(req: DecisionRequest): AgentDecision {
         : decision === "BLOCK_AND_SAVE"
           ? "Looks impulsive. Blocked, and the amount moved to your goal."
           : "Above your limit. Sent to your friend for approval.",
-    txLinks: ["https://hashscan.io/testnet/transaction/MOCK"],
+    amountHbar: Math.round((req.amount / HBAR_INR_RATE) * 100) / 100,
+    txs: [
+      {
+        chain: "hedera-testnet",
+        kind: decision === "BLOCK_AND_SAVE" ? "SAVINGS" : "PAYMENT",
+        txId: "MOCK",
+        url: "https://hashscan.io/testnet/transaction/MOCK",
+      },
+    ],
     hcsSequence: history.length + 1,
     approval: approvals.get(id),
     createdAt: new Date().toISOString(),
@@ -44,7 +54,9 @@ function stats(ens: string): UserStats {
   const mine = history.filter((d) => d.requestId); // mock: all users share history
   const decisions: Record<Decision, number> = { ALLOW: 0, BLOCK_AND_SAVE: 0, NEEDS_APPROVAL: 0 };
   for (const d of mine) decisions[d.decision]++;
-  return { ensName: ens, savedTotal: decisions.BLOCK_AND_SAVE * 600, decisions };
+  const savedTotalInr = decisions.BLOCK_AND_SAVE * 600;
+  const savedTotalHbar = Math.round((savedTotalInr / HBAR_INR_RATE) * 100) / 100;
+  return { ensName: ens, savedTotalInr, savedTotalHbar, decisions };
 }
 
 const server = createServer(async (req, res) => {
@@ -64,7 +76,8 @@ const server = createServer(async (req, res) => {
     return res.end(JSON.stringify(d));
   }
   if (req.method === "GET" && parts[0] === "approval" && parts[1]) {
-    return res.end(JSON.stringify({ state: approvals.get(parts[1]) ?? "PENDING" }));
+    const body: ApprovalResponse = { state: approvals.get(parts[1]) ?? "PENDING" };
+    return res.end(JSON.stringify(body));
   }
   if (req.method === "GET" && parts[0] === "history") return res.end(JSON.stringify(history));
   if (req.method === "GET" && parts[0] === "stats" && parts[1]) return res.end(JSON.stringify(stats(parts[1])));
