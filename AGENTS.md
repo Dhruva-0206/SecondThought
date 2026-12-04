@@ -42,7 +42,7 @@ Edit only the folders your human owns. Need a change elsewhere? Open an issue fo
 - Never commit a whole feature in one commit.
 - Format: `type(area): message` — types: feat, fix, chore, docs, test, refactor.
 - Last line of every commit message: `AI-Assisted: claude | claude-code | codex | none`
-- No Co-Authored-By lines in commits.
+- Never add Co-Authored-By lines or "Generated with Claude Code" / AI tool footers to commits or PRs. Use only the AI-Assisted trailer.
 - Work on a branch: `<name>/<issue-number>-<short-name>`, for example `dhruva/7-defi-action`.
 
 ## Safety
