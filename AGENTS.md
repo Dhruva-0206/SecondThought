@@ -9,7 +9,7 @@ Full plan: `docs/SPEC.md`. Current state: `docs/CONTEXT.md`.
 Hackathon: ETHGlobal Agentic Markets, **From Scratch** track. All code is written during the event (from 3 Dec 2026, 10:30 PM IST).
 
 ## Folder ownership
-Edit only the folders your human owns. Need a change elsewhere? Open an issue for the owner.
+Each folder has a default owner. Anyone may edit any folder through a PR. `shared/` changes need a PR labeled `contract-change` and a message to the team.
 
 | Folder | Owner | AI |
 |---|---|---|
@@ -18,8 +18,8 @@ Edit only the folders your human owns. Need a change elsewhere? Open an issue fo
 | `web/`, `ens/` | Tanishqa | Codex |
 
 ## The contract
-- `shared/types.ts` is the contract between all parts. **Do not change it.**
-- Need a change? Open an issue with label `contract-change`. Only Shantanu changes `shared/`.
+- `shared/types.ts` is the contract between all parts. Change it only through a PR labeled `contract-change`, and tell the team in the group chat.
+- Small, backward-compatible changes are fine. Do not merge a contract change until the other owners have seen it.
 - Until the real server works, build against the mock: `pnpm mock` (port 8787).
 
 ## Session start
