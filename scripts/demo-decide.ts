@@ -1,14 +1,8 @@
 // pnpm demo:decide  -> sends 3 requests to the real server and prints decisions + HashScan links.
-// Demo rate is HBAR_INR_RATE=100 (testnet demo rate): 250 INR = 2.5 HBAR, 800 INR = 8 HBAR. A single transfer is capped at 20 HBAR.
-import type { AgentDecision, DecisionRequest } from "../shared/types.ts";
+import type { AgentDecision } from "../shared/types.ts";
+import { requests, userEnsName } from "./demo-requests.ts";
 
 const base = process.env.DEMO_API_URL ?? "http://localhost:8788";
-const userEnsName = "demo.secondthought.eth";
-const requests: [string, DecisionRequest][] = [
-  ["Coffee (expect ALLOW)", { kind: "PURCHASE", userEnsName, amount: 250, item: "Coffee", merchant: "Corner Cafe" }],
-  ["Late-night Zomato order (expect BLOCK_AND_SAVE)", { kind: "PURCHASE", userEnsName, amount: 800, item: "Late-night Zomato order", merchant: "Zomato" }],
-  ["Big purchase (expect NEEDS_APPROVAL)", { kind: "PURCHASE", userEnsName, amount: 20000, item: "Laptop", merchant: "Croma" }],
-];
 
 for (const [label, body] of requests) {
   const res = await fetch(`${base}/decide`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
