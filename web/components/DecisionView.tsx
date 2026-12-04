@@ -105,6 +105,9 @@ export function DecisionView({ d }: { d: AgentDecision }) {
         </div>
         <p className="text-sm">{d.finalReason}</p>
         {approval && <ApprovalLine state={approval} />}
+        {d.swap?.error && <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">Swap did not run: {d.swap.error}</div>}
+        {d.swap?.capped && <div className="text-xs text-muted">Demo cap: the swap was limited to {d.swap.amountInEth} ETH.</div>}
+        {d.swap && !d.swap.error && <div className="text-xs text-muted">Quote {d.swap.quoteOut} {d.swap.tokenOut}, minimum {d.swap.minOut} (2% slippage), received {d.swap.actualOut}.</div>}
         <div className="flex flex-wrap gap-2">{chipsFor(d)}</div>
         <RulesBadge verified={d.rulesVerified} />
       </div>

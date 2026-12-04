@@ -41,7 +41,7 @@ export const inrToEth = (inr: number) => Math.round((inr / ethInrRate()) * 1e8) 
 export const canSwap = (tokenIn?: string, tokenOut?: string) => tokenIn?.toUpperCase() === "ETH" && !!tokenOut && !!SEPOLIA_TOKENS[tokenOut.toUpperCase()];
 
 const toUnits = (n: number, d: number) => BigInt(Math.round(n * 10 ** Math.min(d, 8))) * 10n ** BigInt(Math.max(d - 8, 0));
-const fromUnits = (n: bigint, d: number) => Number(n) / 10 ** d;
+const fromUnits = (n: bigint, d: number) => Math.round((Number(n) / 10 ** d) * 1e6) / 1e6;
 
 export async function swapEthForToken(tokenOut: string, wantedEth: number): Promise<{ txs: TxRef[]; info: SwapInfo }> {
   const sym = tokenOut.toUpperCase();

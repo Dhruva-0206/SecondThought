@@ -1,4 +1,4 @@
-import type { TxRef } from "@shared/types";
+import type { SwapInfo, TxRef } from "@shared/types";
 import { short } from "@/lib/format";
 
 export function TxChip({ label, href, hash, tone = "slate" }: { label: string; href: string; hash?: string; tone?: "slate" | "amber" | "emerald" | "sky" }) {
@@ -22,10 +22,15 @@ export function TxChip({ label, href, hash, tone = "slate" }: { label: string; h
   );
 }
 
-export function chipsFor(d: { txs: TxRef[]; usdcOut?: number; amountInr?: number }) {
+export function chipsFor(d: { txs: TxRef[]; usdcOut?: number; amountInr?: number; swap?: SwapInfo }) {
   return d.txs.map((t) => {
     const where = t.chain === "sepolia" ? "Etherscan" : "HashScan";
-    if (t.kind === "DEFI" || t.kind === "SWAP") {
+    if (t.kind === "SWAP") {
+      const s = d.swap;
+      const label = s?.actualOut !== undefined ? `${s.amountInEth} ETH → ${s.actualOut} ${s.tokenOut}` : "swap";
+      return <TxChip key={t.txId} href={t.url} tone="emerald" label={`Uniswap swap · ${label}`} />;
+    }
+    if (t.kind === "DEFI") {
       const saved = d.usdcOut !== undefined ? `${d.amountInr !== undefined ? `₹${d.amountInr.toLocaleString("en-IN")} → ` : ""}${d.usdcOut} USDC saved` : "swap";
       return <TxChip key={t.txId} href={t.url} tone="amber" label={`SaucerSwap swap · ${saved}`} />;
     }
