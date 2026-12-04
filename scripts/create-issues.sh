@@ -2,6 +2,12 @@
 # Creates the labels and the starter backlog (docs/SPEC.md section 9.8). Run once.
 set -euo pipefail
 
+# Re-running would create every issue a second time.
+if [ -n "$(gh issue list --state all --label task --limit 1 --json number --jq '.[].number' 2>/dev/null)" ]; then
+  echo "Backlog already exists (issues labeled 'task' found). Not creating anything." >&2
+  exit 1
+fi
+
 for l in "owner:shantanu" "owner:dhruva" "owner:tanishqa" "ai:claude" "ai:claude-code" "ai:codex" "contract-change" "blocked" "nice-to-have" "task"; do
   gh label create "$l" --force >/dev/null
 done
