@@ -9,6 +9,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "test": "vitest run",
+    "agents:hashes": "tsx server/agents/hashes.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "mock": "tsx server/mock/index.ts",
     "server:dev": "tsx server/src/index.ts",
