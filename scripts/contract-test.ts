@@ -26,6 +26,7 @@ function checkDecision(d: any, p: string, errs: string[]) {
   if (!DECISIONS.includes(d?.decision)) errs.push(`${p}.decision`);
   for (const k of ["spendAgentSays", "saveAgentSays", "finalReason", "createdAt"]) if (!is.str(d?.[k])) errs.push(`${p}.${k}`);
   if (d?.amountHbar !== undefined && !is.num(d.amountHbar)) errs.push(`${p}.amountHbar`);
+  if (d?.usdcOut !== undefined && !is.num(d.usdcOut)) errs.push(`${p}.usdcOut`);
   if (!Array.isArray(d?.txs)) errs.push(`${p}.txs`); else d.txs.forEach((t: any, i: number) => checkTx(t, `${p}.txs[${i}]`, errs));
   if (d?.hcsSequence !== undefined && !is.num(d.hcsSequence)) errs.push(`${p}.hcsSequence`);
   if (d?.approval !== undefined && !APPROVALS.includes(d.approval)) errs.push(`${p}.approval`);
@@ -35,6 +36,7 @@ function checkStats(s: any, errs: string[]) {
   if (!is.str(s?.ensName)) errs.push("stats.ensName");
   if (!is.num(s?.savedTotalInr)) errs.push("stats.savedTotalInr");
   if (!is.num(s?.savedTotalHbar)) errs.push("stats.savedTotalHbar");
+  if (!is.num(s?.savedTotalUsdc)) errs.push("stats.savedTotalUsdc");
   for (const k of DECISIONS) if (!is.num(s?.decisions?.[k])) errs.push(`stats.decisions.${k}`);
 }
 
@@ -55,6 +57,18 @@ async function run(name: string, base: string): Promise<string[]> {
   const h: any = await (await fetch(`${base}/history/${body.userEnsName}`)).json();
   if (!Array.isArray(h)) errs.push("history array"); else h.forEach((x, i) => checkDecision(x, `history[${i}]`, errs));
   checkStats(await (await fetch(`${base}/stats/${body.userEnsName}`)).json(), errs);
+  const v: any = await (await fetch(`${base}/verify/${d.requestId}`)).json();
+  if (v?.requestId !== d.requestId) errs.push("verify.requestId");
+  if (typeof v?.matches !== "boolean") errs.push("verify.matches");
+  if (!is.str(v?.hcsUrl)) errs.push("verify.hcsUrl");
+  const lg: any = await (await fetch(`${base}/log`)).json();
+  if (!Array.isArray(lg)) errs.push("log array");
+  else lg.forEach((e: any, i: number) => {
+    if (!is.num(e?.sequence)) errs.push(`log[${i}].sequence`);
+    if (!is.str(e?.consensusTimestamp)) errs.push(`log[${i}].consensusTimestamp`);
+    if (e?.commitment?.v !== 1 || !is.str(e?.commitment?.requestId) || !is.str(e?.commitment?.commitment) || !is.str(e?.commitment?.timestamp)) errs.push(`log[${i}].commitment`);
+    if ("item" in (e?.commitment ?? {}) || "merchant" in (e?.commitment ?? {})) errs.push(`log[${i}] leaks item or merchant`);
+  });
   console.log(`${errs.length ? "FAIL" : "PASS"} ${name}${errs.length ? ": " + errs.join(", ") : ""}`);
   return errs;
 }

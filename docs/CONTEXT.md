@@ -8,6 +8,7 @@ Updated: Fri 4 Dec 2026, evening IST
 - Real server (`pnpm server:dev`, port 8788): `/decide`, `/history`, `/stats`, `/approval` (always PENDING), with a PLACEHOLDER engine.
   - ALLOW = real HBAR payment, BLOCK_AND_SAVE = real SaucerSwap V2 swap HBAR to USDC into SAVINGS (falls back to a plain transfer), NEEDS_APPROVAL = no money moves.
   - Every decision posts an HCS commitment. `GET /verify/:requestId` recomputes it from the private opening; `GET /log` reads the topic.
+- Contract v3: `AgentDecision.usdcOut`, `UserStats.savedTotalUsdc`, `VerifyResponse`, `LogEntry` and `/verify`, `/log` are in `shared/types.ts`.
 - Demo: `pnpm demo:decide` (coffee 250, Zomato 800, laptop 20000 INR).
 
 ## Open / next
@@ -15,7 +16,6 @@ Updated: Fri 4 Dec 2026, evening IST
 - #12 / #13 ENS names, friend role, approval record: `/approval/:id` must read `secondthought.approval.<requestId>`.
 - #8 to #11, #18 to #20 web app (Tanishqa): point `NEXT_PUBLIC_API_URL` to http://localhost:8788.
 - #2 ENS check, #3 Uniswap check, #16 / #17 FOMO data + Uniswap swap, #21 docs.
-- Not done: `/verify` and `/log` response types are local to `server/src/verify.ts` (propose for `shared/` via a contract-change issue).
 
 ## Key facts for all AIs
 - `amount` is always INR. The server converts with `HBAR_INR_RATE` (demo rate 100, a testnet demo rate; list under Known limits).
