@@ -188,50 +188,21 @@ Each answer goes into `docs/DECISIONS.md` within 1 hour.
 
 ## 7. Shared contract
 
-`shared/types.ts`. Shantanu writes it in the first hour, the team agrees, then it is **frozen**.
+`shared/types.ts` is the contract (now v2). Change it only through a PR labeled `contract-change` and a message to the team. The code file is the source of truth; this section is the summary.
 
-```ts
-export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
-export type RequestKind = "PURCHASE" | "TRADE";
-export type ApprovalState = "PENDING" | "APPROVED" | "REFUSED";
-
-export interface UserRules {
-  ensName: string;            // "shantanu.secondthought.eth"
-  monthlyBudget: number;      // INR, for display
-  perPurchaseLimit: number;   // above this → NEEDS_APPROVAL
-  goalName: string;
-  goalAmount: number;
-  friendEnsName: string;
-  rulesHash: string;          // must match the ENS record
-}
-
-export interface DecisionRequest {
-  kind: RequestKind;
-  userEnsName: string;
-  amount: number;
-  item?: string;              // PURCHASE
-  merchant?: string;          // PURCHASE (or from UPI QR)
-  tokenIn?: string;           // TRADE
-  tokenOut?: string;          // TRADE
-}
-
-export interface AgentDecision {
-  requestId: string;
-  decision: Decision;
-  spendAgentSays: string;
-  saveAgentSays: string;
-  finalReason: string;
-  txLinks: string[];          // HashScan / Etherscan links
-  hcsSequence?: number;
-  approval?: ApprovalState;
-}
-```
+- `DecisionRequest.amount` is **always INR**. The server converts to HBAR with `HBAR_INR_RATE` (from `.env`, live price later).
+- `AgentDecision` has `txs: TxRef[]` (`chain`, `kind` = PAYMENT | SAVINGS | DEFI | SWAP | HCS, `txId`, `url`) and `amountHbar?`. It no longer has `txLinks`.
+- `UserStats` has `savedTotalInr`, `savedTotalHbar` and the decision counts.
+- `DecisionContext` (`budgetLeftInr`, `goalProgressInr`, `recentDecisions`, `priceChangePct?`, `volatility?`) is what the server passes to the agent module.
+- `AgentEngine.decide(req, rules, ctx)` is the agent module interface. It returns `decision`, `spendAgentSays`, `saveAgentSays`, `finalReason`. The server then does the money moves.
+- `HcsCommitment` `{ v: 1, requestId, commitment, timestamp }` is the HCS message. `commitment = sha256(requestId|decision|amountInr|rulesHash|promptHash|timestamp|salt)`. The salt stays server-side. Item and merchant never go on-chain.
+- Friend approval is an ENS text record on the user's name: key `secondthought.approval.<requestId>`, value `APPROVED` or `REFUSED`. No record means `PENDING`. The server only reads it.
 
 Endpoints:
 - `POST /decide` → `AgentDecision`
-- `GET /approval/:requestId` → `ApprovalState`
+- `GET /approval/:requestId` → `{ state: ApprovalState }` (reads the ENS record; no write endpoint)
 - `GET /history/:ensName` → `AgentDecision[]`
-- `GET /stats/:ensName` → amount saved, decision counts
+- `GET /stats/:ensName` → `UserStats`
 
 ---
 

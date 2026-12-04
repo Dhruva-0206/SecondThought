@@ -9,3 +9,4 @@
 - 2026-12-04 — 10:30 PM demo tx = plain HBAR transfer + one HCS message; DeFi after: SaucerSwap V2 first, own vault contract as fallback — fastest real tx first.
 - 2026-12-04 — Do not depend on Hedera Agent Accounts (early access only); use normal accounts + limits in the server — avoids a blocker.
 - 2026-12-04 — x402 via public facilitator https://x402.org/facilitator (supports hedera:testnet, no API key) — nice-to-have only.
+- 2026-12-04 — SaucerSwap V2 testnet is usable for the savings DeFi action: router 0.0.1414040, quoter 0.0.1390002, WHBAR token 0.0.15058; HBAR/USDC (0.0.5449) pool 0.0.9283328 quotes 1 HBAR = 2.12 USDC; plan a 1–5 HBAR swap (needs USDC association on SAVINGS, router call with HBAR value) — verified by REST API + QuoterV2 call, no money moved.
