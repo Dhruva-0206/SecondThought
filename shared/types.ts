@@ -1,4 +1,4 @@
-// SecondThought shared contract (v2).
+// SecondThought shared contract (v5).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -28,7 +28,7 @@ export interface DecisionRequest {
 // One on-chain transaction produced by a decision.
 export interface TxRef {
   chain: "hedera-testnet" | "sepolia";
-  kind: "PAYMENT" | "SAVINGS" | "DEFI" | "SWAP" | "HCS";
+  kind: "PAYMENT" | "SAVINGS" | "DEFI" | "SWAP" | "HCS" | "ENS";
   txId: string;
   url: string; // HashScan / Etherscan link
 }
@@ -44,6 +44,7 @@ export interface AgentDecision {
   txs: TxRef[];
   hcsSequence?: number;
   approval?: ApprovalState;
+  rulesVerified?: boolean; // sha256 of the rules read from ENS equals the rulesHash text record
   createdAt: string; // ISO time
 }
 
@@ -112,6 +113,20 @@ export interface LogEntry {
   commitment: HcsCommitment;
 }
 
+// POST /users: self-serve. The server mints <name>.secondthought.eth plus spend./save. subnames
+// (custodial: the server pays gas, the visitor needs no wallet).
+export interface CreateUserRequest {
+  name: string; // a-z, 0-9, hyphen, 3-20 chars
+}
+export interface CreateUserResponse {
+  ensName: string; // use it as DecisionRequest.userEnsName
+  spendEnsName: string;
+  saveEnsName: string;
+  rulesHash: string;
+  promptHash: string;
+  txs: TxRef[]; // Sepolia transactions, with Etherscan links
+}
+
 // Server endpoints (base URL from env):
 // POST /decide              body DecisionRequest -> AgentDecision
 // GET  /approval/:requestId                      -> ApprovalResponse
@@ -119,6 +134,7 @@ export interface LogEntry {
 // GET  /stats/:ensName                           -> UserStats
 // GET  /verify/:requestId                        -> VerifyResponse
 // GET  /log                                      -> LogEntry[]
+// POST /users               body CreateUserRequest -> CreateUserResponse (400 invalid name, 409 taken, 429 rate limit)
 export const ENDPOINTS = {
   decide: "/decide",
   approval: (id: string) => `/approval/${id}`,
@@ -126,4 +142,5 @@ export const ENDPOINTS = {
   stats: (ens: string) => `/stats/${ens}`,
   verify: (id: string) => `/verify/${id}`,
   log: "/log",
+  users: "/users",
 } as const;
