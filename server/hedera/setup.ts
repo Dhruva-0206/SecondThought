@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { createTopic, makeCommitment, sha256, submitCommitment } from "./hcs.ts";
 import { setEnv } from "./envfile.ts";
 import { transferHbar } from "./transfer.ts";
+import { associateSavings } from "./associate.ts";
 import { balanceHbar, clientFor, getClient, hashscanUrl, mirrorHas } from "./client.ts";
 
 const { client, operatorId } = getClient();
@@ -25,6 +26,9 @@ for (const { role } of ROLES) {
   console.log(`  mirror ${role} ${id}: ${ok ? "confirmed" : "NOT FOUND"}`);
 }
 
+
+console.log("\n== 1b. Associate SAVINGS with USDC ==");
+await associateSavings();
 
 console.log("\n== 2. Transfer: 1 HBAR USER -> SAVINGS ==");
 if (process.env.HEDERA_DEMO_TRANSFER_TX) {
