@@ -61,7 +61,10 @@ export interface DecisionContext {
   goalProgressInr: number;
   recentDecisions: AgentDecision[];
   priceChangePct?: number; // TRADE
-  volatility?: number; // TRADE
+  volatility?: number; // TRADE; fraction, e.g. 0.5 = 50%
+  // Rule-layer inputs the server counts from its store (the engine has no history of its own):
+  tradesThisWeek?: number; // TRADE decisions in the last 7 days
+  categoryCountsThisWeek?: Record<string, number>; // PURCHASE decisions per category in the last 7 days
 }
 
 // The agent module (server/agents). The server calls it, then does the money moves.
