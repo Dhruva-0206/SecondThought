@@ -1,4 +1,4 @@
-// SecondThought shared contract (v6).
+// SecondThought shared contract (v7).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -23,6 +23,33 @@ export interface DecisionRequest {
   merchant?: string; // PURCHASE (or from UPI QR)
   tokenIn?: string; // TRADE
   tokenOut?: string; // TRADE
+  demoFomo?: boolean; // TRADE, demo mode: force a +25% 2h price change so "chasing the price" can be shown on demand
+}
+
+// Real market data the agents saw for a TRADE: read from a Uniswap v3 pool on Ethereum mainnet.
+export interface MarketSnapshot {
+  token: string; // asset the signal is about, e.g. "ETH"
+  quote: string; // what it is priced in, e.g. "USDC" (or "ETH" for UNI/LINK)
+  priceNow: number; // in quote units
+  priceChangePct2h: number; // change over about 2 hours, from the pool's TWAP oracle
+  volatility: number; // annualised standard deviation of 15-minute returns, as a fraction (0.5 = 50%)
+  poolAddress: string;
+  poolUrl: string; // Etherscan link
+  source: "uniswap-v3-mainnet" | "cache"; // "cache" = last good value, the live read failed
+  demo?: boolean; // true when the +25% demo override was applied
+  fetchedAt: string; // ISO time
+}
+
+// The Sepolia swap that executed an approved/allowed TRADE (Uniswap v3 SwapRouter02).
+export interface SwapInfo {
+  tokenIn: string; // always "ETH" on Sepolia (the server wallet pays)
+  tokenOut: string;
+  amountInEth: number;
+  quoteOut: number; // QuoterV2 quote
+  minOut: number; // quote minus 2% slippage
+  actualOut?: number; // from the receipt
+  capped?: boolean; // amount was cut to the per-swap cap
+  error?: string; // swap failed; the decision still returned
 }
 
 // One on-chain transaction produced by a decision.
@@ -41,6 +68,8 @@ export interface AgentDecision {
   finalReason: string;
   amountInr?: number; // the request amount, so history and the friend can show it
   item?: string; // what the user wanted to buy/trade. Shown to the user and their friend only, never on-chain or in HCS
+  market?: MarketSnapshot; // TRADE: the pool data the agents saw
+  swap?: SwapInfo; // TRADE: the Uniswap swap on Sepolia, when one ran
   amountHbar?: number; // amount converted at decision time
   usdcOut?: number; // USDC received into savings (BLOCK_AND_SAVE swap); absent if the fallback transfer ran
   txs: TxRef[];
@@ -136,6 +165,7 @@ export interface CreateUserResponse {
 // GET  /stats/:ensName                           -> UserStats
 // GET  /verify/:requestId                        -> VerifyResponse
 // GET  /log                                      -> LogEntry[]
+// GET  /market/:token                            -> MarketSnapshot (404 if no signal; ?demo=1 forces +25%)
 // POST /users               body CreateUserRequest -> CreateUserResponse (400 invalid name, 409 taken, 429 rate limit)
 export const ENDPOINTS = {
   decide: "/decide",
@@ -145,4 +175,5 @@ export const ENDPOINTS = {
   verify: (id: string) => `/verify/${id}`,
   log: "/log",
   users: "/users",
+  market: (token: string) => `/market/${token}`,
 } as const;
