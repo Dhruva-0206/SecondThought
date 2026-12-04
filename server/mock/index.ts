@@ -1,0 +1,77 @@
+// Mock server: returns contract-shaped data so web/ can be built before the real server.
+// Run: pnpm mock  (port 8787)
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+import type {
+  AgentDecision,
+  ApprovalState,
+  Decision,
+  DecisionRequest,
+  UserStats,
+} from "../../shared/types.ts";
+
+const history: AgentDecision[] = [];
+const approvals = new Map<string, ApprovalState>();
+
+function decide(req: DecisionRequest): AgentDecision {
+  let decision: Decision = "ALLOW";
+  if (req.amount > 2000) decision = "NEEDS_APPROVAL";
+  else if (req.amount > 500) decision = "BLOCK_AND_SAVE";
+
+  const id = randomUUID();
+  if (decision === "NEEDS_APPROVAL") approvals.set(id, "PENDING");
+
+  const what = req.kind === "TRADE" ? `swap ${req.tokenIn} -> ${req.tokenOut}` : req.item ?? "this";
+  return {
+    requestId: id,
+    decision,
+    spendAgentSays: `You worked hard this week. ${what} for ₹${req.amount} is fine.`,
+    saveAgentSays: `₹${req.amount} is ${Math.round((req.amount / 5000) * 100)}% of what is left for your goal.`,
+    finalReason:
+      decision === "ALLOW"
+        ? "Within budget. Allowed."
+        : decision === "BLOCK_AND_SAVE"
+          ? "Looks impulsive. Blocked, and the amount moved to your goal."
+          : "Above your limit. Sent to your friend for approval.",
+    txLinks: ["https://hashscan.io/testnet/transaction/MOCK"],
+    hcsSequence: history.length + 1,
+    approval: approvals.get(id),
+    createdAt: new Date().toISOString(),
+  };
+}
+
+function stats(ens: string): UserStats {
+  const mine = history.filter((d) => d.requestId); // mock: all users share history
+  const decisions: Record<Decision, number> = { ALLOW: 0, BLOCK_AND_SAVE: 0, NEEDS_APPROVAL: 0 };
+  for (const d of mine) decisions[d.decision]++;
+  return { ensName: ens, savedTotal: decisions.BLOCK_AND_SAVE * 600, decisions };
+}
+
+const server = createServer(async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "content-type");
+  res.setHeader("Content-Type", "application/json");
+  if (req.method === "OPTIONS") return res.end();
+
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const parts = url.pathname.split("/").filter(Boolean);
+
+  if (req.method === "POST" && url.pathname === "/decide") {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const d = decide(JSON.parse(body) as DecisionRequest);
+    history.unshift(d);
+    return res.end(JSON.stringify(d));
+  }
+  if (req.method === "GET" && parts[0] === "approval" && parts[1]) {
+    return res.end(JSON.stringify({ state: approvals.get(parts[1]) ?? "PENDING" }));
+  }
+  if (req.method === "GET" && parts[0] === "history") return res.end(JSON.stringify(history));
+  if (req.method === "GET" && parts[0] === "stats" && parts[1]) return res.end(JSON.stringify(stats(parts[1])));
+
+  res.statusCode = 404;
+  res.end(JSON.stringify({ error: "not found" }));
+});
+
+const port = Number(process.env.MOCK_PORT ?? 8787);
+server.listen(port, () => console.log(`mock server on http://localhost:${port}`));
