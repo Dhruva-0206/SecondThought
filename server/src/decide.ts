@@ -5,10 +5,9 @@ import { clientFor, requireEnv } from "../hedera/client.ts";
 import { makeCommitment, submitCommitment } from "../hedera/hcs.ts";
 import { swapHbarForUsdc } from "../hedera/saucerswap.ts";
 import { transferHbar } from "../hedera/transfer.ts";
-import { inrToHbar, loadRules, rulesHash, sha256 } from "./config.ts";
+import { categoryOf, promptHash } from "../agents/index.ts";
+import { inrToHbar, loadRules, rulesHash } from "./config.ts";
 import { addDecision, addOpening, decisionsFor } from "./store.ts";
-
-export const PROMPT_HASH = sha256("placeholder-engine-v0"); // TODO: real prompt hash (issue #15)
 
 let userClient: ReturnType<typeof clientFor>;
 let saveClient: ReturnType<typeof clientFor>;
@@ -18,15 +17,29 @@ const clients = () => {
   return { userClient, saveClient };
 };
 
-export function buildContext(ensName: string): DecisionContext {
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+
+// Counted from the local store. TRADE market data (priceChangePct, volatility) comes with the Uniswap work (#16).
+export function buildContext(ensName: string, now = new Date()): DecisionContext {
   const mine = decisionsFor(ensName);
-  const spent = mine.filter((d) => d.decision.decision === "ALLOW").reduce((s, d) => s + d.amountInr, 0);
-  const saved = mine.filter((d) => d.decision.decision === "BLOCK_AND_SAVE").reduce((s, d) => s + d.amountInr, 0);
   const rules = loadRules(ensName);
+  const sameMonth = (iso: string) => {
+    const d = new Date(iso);
+    return d.getUTCFullYear() === now.getUTCFullYear() && d.getUTCMonth() === now.getUTCMonth();
+  };
+  const spentThisMonth = mine
+    .filter((d) => d.decision.decision === "ALLOW" && sameMonth(d.decision.createdAt))
+    .reduce((s, d) => s + d.amountInr, 0);
+  const saved = mine.filter((d) => d.decision.decision === "BLOCK_AND_SAVE").reduce((s, d) => s + d.amountInr, 0);
+  const thisWeek = mine.filter((d) => now.getTime() - new Date(d.decision.createdAt).getTime() < WEEK_MS);
+  const categoryCountsThisWeek: Record<string, number> = {};
+  for (const d of thisWeek) if (d.kind === "PURCHASE" && d.category) categoryCountsThisWeek[d.category] = (categoryCountsThisWeek[d.category] ?? 0) + 1;
   return {
-    budgetLeftInr: Math.max(0, rules.monthlyBudget - spent),
+    budgetLeftInr: Math.max(0, rules.monthlyBudget - spentThisMonth),
     goalProgressInr: saved,
     recentDecisions: mine.slice(0, 5).map((d) => d.decision),
+    tradesThisWeek: thisWeek.filter((d) => d.kind === "TRADE").length,
+    categoryCountsThisWeek,
   };
 }
 
@@ -64,7 +77,7 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
       decision: verdict.decision,
       amountInr: req.amount,
       rulesHash: rulesHash(rules),
-      promptHash: PROMPT_HASH,
+      promptHash: promptHash(),
       timestamp: createdAt,
     },
     requireEnv("HEDERA_COMMIT_SALT"),
@@ -77,7 +90,7 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     decision: verdict.decision,
     amountInr: req.amount,
     rulesHash: rulesHash(rules),
-    promptHash: PROMPT_HASH,
+    promptHash: promptHash(),
     timestamp: createdAt,
     topicId,
     hcsSequence: hcs.sequence,
@@ -95,6 +108,6 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     approval: verdict.decision === "NEEDS_APPROVAL" ? "PENDING" : undefined,
     createdAt,
   };
-  addDecision({ ensName: req.userEnsName, amountInr: req.amount, decision: result });
+  addDecision({ ensName: req.userEnsName, amountInr: req.amount, kind: req.kind, category: categoryOf(req), decision: result });
   return result;
 }
