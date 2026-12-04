@@ -14,8 +14,8 @@ Updated: Fri 4 Dec 2026, evening IST
 - Demo: `pnpm demo` (3 decisions, then the friend refuses on ENS) and `pnpm demo:decide`.
 
 ## Open / next
-- Web (next): friend approval page signs `setText(node, secondthought.approval.<id>, APPROVED|REFUSED)` on the resolver with the friend wallet; create-user form calls `POST /users`.
-- #8 to #11, #18 to #20 web app (Tanishqa): point `NEXT_PUBLIC_API_URL` to http://localhost:8788.
+- Web app done (`/web`, Next.js + Tailwind + wagmi, `pnpm web:dev`): Setup, Shop, Trade, Friend, History. API base `NEXT_PUBLIC_API_URL` (default http://localhost:8788). Screenshots in `docs/screenshots/`. Contract v6 adds `amountInr` and `item` to AgentDecision.
+- Next: Uniswap swap for Trade (#16/#17), deploy, README/AI_USAGE/FEEDBACK (#21).
 - #2 ENS check, #3 Uniswap check, #16 / #17 FOMO data + Uniswap swap, #21 docs.
 
 ## Key facts for all AIs
