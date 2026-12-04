@@ -20,10 +20,15 @@
     "hedera:setup": "tsx server/hedera/setup.ts",
     "hedera:associate": "tsx server/hedera/associate.ts",
     "hedera:topup": "tsx server/hedera/topup.ts",
-    "hedera:swap": "tsx server/hedera/swap-demo.ts"
+    "hedera:swap": "tsx server/hedera/swap-demo.ts",
+    "ens:compile": "tsx server/ens/compile.ts",
+    "ens:setup": "tsx server/ens/setup.ts",
+    "ens:roletest": "tsx server/ens/roletest.ts",
+    "ens:friend": "tsx server/ens/friend.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "solc": "^0.8.39",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"

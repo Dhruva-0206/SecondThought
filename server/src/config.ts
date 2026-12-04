@@ -52,7 +52,8 @@ export function loadRules(ensName: string): UserRules {
   return { ...config.rules, ensName, rulesHash: configRulesHash() };
 }
 
-export const rulesHash = (_r?: UserRules) => configRulesHash();
+// Hash of the rules actually in use (e.g. read from ENS). Same config + same user values = same hash.
+export const rulesHash = (r?: UserRules) => (r ? configRulesHash({ ...config, rules: r }) : configRulesHash());
 
 export function hbarInrRate(): number {
   const rate = Number(process.env.HBAR_INR_RATE);

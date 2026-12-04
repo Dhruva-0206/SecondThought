@@ -1,12 +1,13 @@
 // POST /decide logic: engine -> real HBAR move -> HCS commitment -> stored decision.
 import { randomUUID } from "node:crypto";
-import type { AgentDecision, AgentEngine, DecisionContext, DecisionRequest, TxRef } from "../../shared/types.ts";
+import type { AgentDecision, AgentEngine, DecisionContext, DecisionRequest, TxRef, UserRules } from "../../shared/types.ts";
 import { clientFor, requireEnv } from "../hedera/client.ts";
 import { makeCommitment, submitCommitment } from "../hedera/hcs.ts";
 import { swapHbarForUsdc } from "../hedera/saucerswap.ts";
 import { transferHbar } from "../hedera/transfer.ts";
 import { categoryOf, promptHash } from "../agents/index.ts";
 import { inrToHbar, loadRules, rulesHash } from "./config.ts";
+import { UnknownEnsUser, loadUserRules } from "../ens/read.ts";
 import { addDecision, addOpening, decisionsFor } from "./store.ts";
 
 let userClient: ReturnType<typeof clientFor>;
@@ -20,9 +21,8 @@ const clients = () => {
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
 // Counted from the local store. TRADE market data (priceChangePct, volatility) comes with the Uniswap work (#16).
-export function buildContext(ensName: string, now = new Date()): DecisionContext {
+export function buildContext(ensName: string, rules: UserRules, now = new Date()): DecisionContext {
   const mine = decisionsFor(ensName);
-  const rules = loadRules(ensName);
   const sameMonth = (iso: string) => {
     const d = new Date(iso);
     return d.getUTCFullYear() === now.getUTCFullYear() && d.getUTCMonth() === now.getUTCMonth();
@@ -44,9 +44,21 @@ export function buildContext(ensName: string, now = new Date()): DecisionContext
 }
 
 export async function decide(engine: AgentEngine, req: DecisionRequest): Promise<AgentDecision> {
-  const rules = loadRules(req.userEnsName);
+  // Rules come from the user's ENS text records. rulesVerified = they hash to the rulesHash record.
+  // If the ENS read itself fails (RPC down) the demo keeps working on the local config, flagged as unverified.
+  let rules: UserRules;
+  let rulesVerified: boolean;
+  try {
+    ({ rules, rulesVerified } = await loadUserRules(req.userEnsName));
+  } catch (e) {
+    if (e instanceof UnknownEnsUser) throw e;
+    console.error(`ENS read failed, using local demo rules (rulesVerified=false): ${(e as Error).message.split(/\r?\n/)[0]}`);
+    rules = loadRules(req.userEnsName);
+    rulesVerified = false;
+  }
+  console.log(`rules for ${req.userEnsName} from ${rulesVerified ? "ENS (verified against rulesHash)" : "ENS/local (NOT verified)"}`);
   const amountHbar = inrToHbar(req.amount);
-  const verdict = await engine.decide(req, rules, buildContext(req.userEnsName));
+  const verdict = await engine.decide(req, rules, buildContext(req.userEnsName, rules));
   const { userClient, saveClient } = clients();
   const txs: TxRef[] = [];
   let usdcOut: number | undefined;
@@ -106,6 +118,7 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     txs,
     hcsSequence: hcs.sequence,
     approval: verdict.decision === "NEEDS_APPROVAL" ? "PENDING" : undefined,
+    rulesVerified,
     createdAt,
   };
   addDecision({ ensName: req.userEnsName, amountInr: req.amount, kind: req.kind, category: categoryOf(req), decision: result });

@@ -82,7 +82,7 @@ export async function askLlm(facts: Facts): Promise<LlmOutput | undefined> {
       const r = (await post(
         "https://api.anthropic.com/v1/messages",
         { "x-api-key": process.env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
-        { model, max_tokens: 400, system: system(), messages: [{ role: "user", content: user }] },
+        { model, max_tokens: 2000, system: system(), messages: [{ role: "user", content: user }] },
       )) as { content: { type: string; text?: string }[] };
       text = r.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
     } else {
@@ -91,7 +91,7 @@ export async function askLlm(facts: Facts): Promise<LlmOutput | undefined> {
         { authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
         {
           model,
-          max_tokens: 400,
+          max_tokens: 2000,
           response_format: { type: "json_object" },
           messages: [{ role: "system", content: system() }, { role: "user", content: user }],
         },

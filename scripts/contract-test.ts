@@ -49,7 +49,7 @@ async function waitUp(base: string) {
 
 async function run(name: string, base: string): Promise<string[]> {
   const errs: string[] = [];
-  const body: DecisionRequest = { kind: "PURCHASE", userEnsName: "contract-test.secondthought.eth", amount: 50000, item: "Contract test item" };
+  const body: DecisionRequest = { kind: "PURCHASE", userEnsName: "dhruva.secondthought.eth", amount: 50000, item: "Contract test item" };
   const d = await (await fetch(`${base}/decide`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
   checkDecision(d, "decide", errs);
   const a: any = await (await fetch(`${base}/approval/${d.requestId}`)).json();

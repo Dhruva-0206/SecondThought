@@ -51,3 +51,6 @@ export function addOpening(o: StoredOpening): void {
 }
 
 export const getOpening = (requestId: string): StoredOpening | undefined => loadOpenings()[requestId];
+
+export const decisionById = (requestId: string): StoredDecision | undefined =>
+  load().find((d) => d.decision.requestId === requestId);

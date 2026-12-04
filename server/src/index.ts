@@ -5,7 +5,9 @@ import { decide } from "./decide.ts";
 import { engine } from "../agents/index.ts";
 import { log, verify } from "./verify.ts";
 import { hbarInrRate } from "./config.ts";
-import { decisionsFor } from "./store.ts";
+import { decisionById, decisionsFor } from "./store.ts";
+import { UnknownEnsUser, readApproval } from "../ens/read.ts";
+import { HttpError, createUser } from "../ens/users.ts";
 
 if (typeof process.loadEnvFile === "function") {
   try { process.loadEnvFile(".env"); } catch { /* .env is optional here; hedera/client.ts reports missing vars */ }
@@ -54,9 +56,19 @@ const server = createServer(async (req, res) => {
       return send(200, await decide(engine, parsed));
     }
     if (req.method === "GET" && parts[0] === "approval" && parts[1]) {
-      // TODO: read ENS text record secondthought.approval.<requestId> (issue #12/#13).
-      const body: ApprovalResponse = { state: "PENDING" };
+      // Live read of the ENS text record secondthought.approval.<requestId> on the user's name (cached 3 s).
+      const d = decisionById(parts[1]);
+      if (!d) return send(404, { error: "unknown requestId" });
+      const body: ApprovalResponse = { state: await readApproval(d.ensName, parts[1]) };
       return send(200, body);
+    }
+    if (req.method === "POST" && url.pathname === "/users") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      let name: unknown;
+      try { name = (JSON.parse(body) as { name?: unknown }).name; } catch { return send(400, { error: "body must be JSON {\"name\": \"...\"}" }); }
+      const ip = String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "unknown").split(",")[0].trim();
+      return send(200, await createUser(name, ip));
     }
     if (req.method === "GET" && parts[0] === "history" && parts[1]) {
       return send(200, decisionsFor(parts[1]).map((d) => d.decision));
@@ -69,8 +81,11 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && parts[0] === "log") return send(200, await log());
     return send(404, { error: "not found" });
   } catch (e) {
-    console.error("request failed:", (e as Error).message);
-    return send(500, { error: (e as Error).message });
+    if (e instanceof HttpError) return send(e.status, { error: e.message });
+    if (e instanceof UnknownEnsUser) return send(404, { error: e.message });
+    const first = (e as Error).message.split(/\r?\n/)[0];
+    console.error("request failed:", first);
+    return send(500, { error: first });
   }
 });
 
