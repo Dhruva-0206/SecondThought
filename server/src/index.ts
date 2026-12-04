@@ -39,7 +39,12 @@ function validate(b: unknown): DecisionRequest {
 }
 
 const server = createServer(async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  // Only the web app's origin(s) may call the API from a browser. WEB_ORIGIN is a comma-separated list.
+  const allowed = (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",").map((o) => o.trim());
+  const origin = req.headers.origin;
+  if (origin && allowed.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "content-type");
   res.setHeader("Content-Type", "application/json");
   if (req.method === "OPTIONS") return res.end();
