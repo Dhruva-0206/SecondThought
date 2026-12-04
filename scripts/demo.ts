@@ -58,7 +58,7 @@ ${d.decision}: ${body.item} (₹${body.amount})`);
   const line = (r: string[]) => r.map((c, i) => c.padEnd(w[i])).join(" | ");
   console.log("\n" + line(head) + "\n" + w.map((n) => "-".repeat(n)).join("-+-"));
   rows.forEach((r) => console.log(line(r)));
-  console.log(`\nStats: ${JSON.stringify(await (await fetch(`${base}/stats/demo.secondthought.eth`)).json())}`);
+  console.log(`\nStats: ${JSON.stringify(await (await fetch(`${base}/stats/dhruva.secondthought.eth`)).json())}`);
   console.log(`HCS topic: https://hashscan.io/testnet/topic/${requireEnv("HEDERA_TOPIC_ID")}`);
 } finally {
   stopAll();
