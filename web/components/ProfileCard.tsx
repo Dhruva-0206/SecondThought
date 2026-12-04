@@ -19,6 +19,7 @@ export function ProfileCard({ name }: { name: string }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
   const [tries, setTries] = useState(0);
+  const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     let stop = false;
@@ -42,9 +43,15 @@ export function ProfileCard({ name }: { name: string }) {
       }
     })();
     return () => { stop = true; };
-  }, [name]);
+  }, [name, nonce]);
 
-  if (error) return <div className="card text-sm text-rose-300">{error}</div>;
+  if (error)
+    return (
+      <div className="card flex flex-wrap items-center justify-between gap-3 text-sm text-rose-300">
+        <span>{error}</span>
+        <button className="btn-ghost" onClick={() => setNonce((n) => n + 1)}>Retry</button>
+      </div>
+    );
   if (!data) return <div className="card animate-pulse text-sm text-muted">Reading {name} from ENS…{tries > 2 ? ` still waiting for the new records to show up (${tries})` : ""}</div>;
 
   const { user, spend, save } = data;

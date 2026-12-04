@@ -25,6 +25,10 @@ Needs `.env` with the Hedera accounts, `HEDERA_TOPIC_ID`, `HEDERA_COMMIT_SALT` a
 - Friend moment: laptop = NEEDS_APPROVAL, `/approval/:id` = PENDING; Shan writes `secondthought.approval.<id> = REFUSED` on ENS; `/approval` = REFUSED. Then `pnpm ens:roletest`: every other write (rulesHash, limit, addr, owner, resolver) reverts.
 - Any visitor: `POST /users {"name":"alice"}` mints alice.secondthought.eth + spend./save. in one tx (about 11 s), no wallet.
 
+## Friend approves, the server pays
+- When Shan approves on ENS, the first `/approval/:id` poll (or `/history`) pays once: PURCHASE = HBAR payment USER to merchant stand-in, TRADE = the Uniswap swap. Then a final HCS commitment (`/verify/<id>:approved`). Refused: nothing moves.
+- Demo caps: 20 HBAR per payment (a ₹20,000 laptop pays 20 HBAR and says so), 0.005 ETH per swap.
+
 ## Uniswap trade guard (Trade page)
 - Market card: real Uniswap v3 mainnet pool data (price, 2h change, volatility, pool link). Allowed trade = a real Uniswap swap on Sepolia (ETH to LINK/UNI/USDC/DAI, cap 0.005 ETH).
 - Chasing-the-price demo: tick **Demo mode** (or start the server with `DEMO_FOMO=on`): +25% is forced, labelled in the UI, the trade is blocked and the money is saved on Hedera.

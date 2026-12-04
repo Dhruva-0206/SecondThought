@@ -42,6 +42,8 @@ Two real integrations, no v4 hook. Feedback for the prize is in [FEEDBACK.md](FE
 - Swaps run ETH to USDC, UNI, LINK or DAI from the server wallet (custodial demo). A single swap is capped at 0.005 ETH.
 - Volatility is the annualised standard deviation of 15-minute TWAP returns; ETH is often close to the 0.5 rule limit, so a trade can be blocked for volatility on a normal day.
 
+- When the friend approves, the server executes once. Demo caps: 20 HBAR per payment (a larger purchase pays 20 HBAR and says so), 0.005 ETH per swap.
+
 ## Quick start (dev)
 ```bash
 pnpm install

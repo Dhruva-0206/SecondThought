@@ -16,7 +16,8 @@ Updated: Fri 4 Dec 2026, evening IST
 ## Open / next
 - Web app done (`/web`, Next.js + Tailwind + wagmi, `pnpm web:dev`): Setup, Shop, Trade, Friend, History. API base `NEXT_PUBLIC_API_URL` (default http://localhost:8788). Screenshots in `docs/screenshots/`. Contract v6 adds `amountInr` and `item` to AgentDecision.
 - Uniswap (#16, #17): `server/uniswap/` (market.ts mainnet pool data, swap.ts Sepolia swap), `GET /market/:token`, Trade page market card + Demo mode, FEEDBACK.md, README section with lines. Contract v7. `pnpm uniswap:check`.
-- Next: execute on friend approval, deploy, README/AI_USAGE (#21).
+- Execute on approval: `server/src/approval.ts`. First APPROVED poll pays/swaps once (idempotent per requestId), final HCS commitment `<id>:approved`, outcome in `/approval` and `/history`. REFUSED: nothing moves. Contract v8 (`ApprovalOutcome`).
+- Next: deploy, README/AI_USAGE (#21), sections 1-4 and 6 of the README.
 - #2 ENS check, #3 Uniswap check, #16 / #17 FOMO data + Uniswap swap, #21 docs.
 
 ## Key facts for all AIs

@@ -5,8 +5,9 @@ import { api } from "@/lib/api";
 import { hcsTopicUrl } from "@/lib/config";
 import { inr, recallPurchase, short } from "@/lib/format";
 import { NeedAccount } from "@/components/NeedAccount";
-import { Bubbles, VerdictBadge, RulesBadge } from "@/components/DecisionView";
+import { ApprovalLine, Bubbles, VerdictBadge, RulesBadge } from "@/components/DecisionView";
 import { TxChip, chipsFor } from "@/components/TxChip";
+import { useFriendName } from "@/components/useFriendName";
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -41,6 +42,7 @@ function VerifyButton({ id }: { id: string }) {
 }
 
 function Item({ d }: { d: AgentDecision }) {
+  const friend = useFriendName();
   const meta = recallPurchase(d.requestId);
   const item = d.item ?? meta?.item ?? "Purchase";
   const amt = d.amountInr ?? meta?.amountInr;
@@ -57,6 +59,7 @@ function Item({ d }: { d: AgentDecision }) {
         <VerdictBadge decision={d.decision} />
       </div>
       <p className="text-sm text-slate-300">{d.finalReason}</p>
+      {d.decision === "NEEDS_APPROVAL" && d.approval && <ApprovalLine state={d.approval} outcome={d.outcome} friend={friend} />}
       <details className="rounded-xl border border-line p-3 text-sm">
         <summary className="cursor-pointer text-muted">Show the debate</summary>
         <div className="mt-3"><Bubbles d={d} /></div>
