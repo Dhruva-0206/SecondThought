@@ -10,6 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "mock": "tsx server/mock/index.ts",
     "server:dev": "tsx server/src/index.ts",
+    "demo:decide": "tsx scripts/demo-decide.ts",
+    "test:contract": "tsx scripts/contract-test.ts",
     "status": "bash scripts/status.sh",
     "hedera:setup": "tsx server/hedera/setup.ts"
   },
