@@ -6,7 +6,7 @@ import { makeCommitment, submitCommitment } from "../hedera/hcs.ts";
 import { swapHbarForUsdc } from "../hedera/saucerswap.ts";
 import { transferHbar } from "../hedera/transfer.ts";
 import { inrToHbar, loadRules, rulesHash, sha256 } from "./config.ts";
-import { addDecision, decisionsFor } from "./store.ts";
+import { addDecision, addOpening, decisionsFor } from "./store.ts";
 
 export const PROMPT_HASH = sha256("placeholder-engine-v0"); // TODO: real prompt hash (issue #15)
 
@@ -67,7 +67,20 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     },
     requireEnv("HEDERA_COMMIT_SALT"),
   );
-  const hcs = await submitCommitment(saveClient, requireEnv("HEDERA_TOPIC_ID"), commitment);
+  const topicId = requireEnv("HEDERA_TOPIC_ID");
+  const hcs = await submitCommitment(saveClient, topicId, commitment);
+  // Private opening so each hash can later be shown to match a real decision (no salt, item or merchant).
+  addOpening({
+    requestId,
+    decision: verdict.decision,
+    amountInr: req.amount,
+    rulesHash: rulesHash(rules),
+    promptHash: PROMPT_HASH,
+    timestamp: createdAt,
+    topicId,
+    hcsSequence: hcs.sequence,
+    hcsUrl: hcs.tx.url,
+  });
   txs.push(hcs.tx);
 
   const result: AgentDecision = {
