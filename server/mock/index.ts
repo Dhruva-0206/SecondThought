@@ -38,6 +38,8 @@ function decide(req: DecisionRequest): AgentDecision {
         : decision === "BLOCK_AND_SAVE"
           ? "Looks impulsive. Blocked, and the amount moved to your goal."
           : "Above your limit. Sent to your friend for approval.",
+    amountInr: req.amount,
+    item: req.item,
     amountHbar: Math.round((req.amount / HBAR_INR_RATE) * 100) / 100,
     usdcOut: decision === "BLOCK_AND_SAVE" ? Math.round((req.amount / HBAR_INR_RATE) * 2.12 * 100) / 100 : undefined,
     txs: [
