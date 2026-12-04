@@ -9,7 +9,8 @@ import { readText } from "./read.ts";
 
 export const PARENT = process.env.ENS_PARENT_NAME || "secondthought.eth";
 export const nodeOf = (name: string) => namehash(name);
-export const labelId = (label: string) => BigInt(keccak256(toBytes(label)));
+// ENSv2 token id: labelhash with the low 32 bits (the version counter) zeroed. Fresh names are at version 0.
+export const labelId = (label: string) => BigInt(keccak256(toBytes(label))) & ~0xffffffffn;
 export const NAME_RE = /^[a-z0-9-]{3,20}$/;
 export const RESERVED = new Set(["spend", "save", "shan", "demo", "www", "admin", "friend"]);
 

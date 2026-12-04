@@ -4,7 +4,6 @@ import { parseAbi } from "viem";
 import { namehash } from "viem/ens";
 import { approvalRecordKey, type ApprovalState, type UserRules } from "../../shared/types.ts";
 import { rulesHash } from "../src/config.ts";
-import { ADDR } from "./abi.ts";
 import { publicClient, resolverAddress } from "./client.ts";
 
 const textAbi = parseAbi(["function text(bytes32 node, string key) view returns (string)"]);
@@ -23,11 +22,10 @@ async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Prom
 export async function readText(name: string, key: string, ttl = RULES_TTL_MS): Promise<string> {
   return cached(`${name}|${key}`, ttl, async () => {
     try {
-      const v = await publicClient().getEnsText({ name, key, universalResolverAddress: ADDR.universalResolver });
-      return v ?? "";
-    } catch {
-      return publicClient().readContract({ address: resolverAddress(), abi: textAbi, functionName: "text", args: [namehash(name), key] });
-    }
+      const v = await publicClient().getEnsText({ name, key });
+      if (v) return v;
+    } catch { /* fall through to the direct read */ }
+    return publicClient().readContract({ address: resolverAddress(), abi: textAbi, functionName: "text", args: [namehash(name), key] });
   });
 }
 
