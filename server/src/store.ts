@@ -7,6 +7,9 @@ export interface StoredDecision {
   amountInr: number;
   kind: "PURCHASE" | "TRADE";
   category?: string; // PURCHASE: from the rule layer, used for the weekly category count
+  tokenIn?: string; // TRADE, kept so an approved trade can be swapped later
+  tokenOut?: string;
+  executing?: boolean; // set before the server pays/swaps after an approval, so a crash can never pay twice
   decision: AgentDecision;
 }
 
@@ -54,3 +57,13 @@ export const getOpening = (requestId: string): StoredOpening | undefined => load
 
 export const decisionById = (requestId: string): StoredDecision | undefined =>
   load().find((d) => d.decision.requestId === requestId);
+
+// Merge a change into one stored decision (used when the friend answers).
+export function patchDecision(requestId: string, patch: (d: StoredDecision) => void): void {
+  const all = load();
+  const hit = all.find((d) => d.decision.requestId === requestId);
+  if (!hit) return;
+  patch(hit);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, JSON.stringify(all, null, 2));
+}

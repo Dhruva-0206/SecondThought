@@ -14,7 +14,7 @@ import { addDecision, addOpening, decisionsFor } from "./store.ts";
 
 let userClient: ReturnType<typeof clientFor>;
 let saveClient: ReturnType<typeof clientFor>;
-const clients = () => {
+export const clients = () => {
   userClient ??= clientFor("USER");
   saveClient ??= clientFor("SAVE_AGENT");
   return { userClient, saveClient };
@@ -148,6 +148,6 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     rulesVerified,
     createdAt,
   };
-  addDecision({ ensName: req.userEnsName, amountInr: req.amount, kind: req.kind, category: categoryOf(req), decision: result });
+  addDecision({ ensName: req.userEnsName, amountInr: req.amount, kind: req.kind, category: categoryOf(req), tokenIn: req.tokenIn, tokenOut: req.tokenOut, decision: result });
   return result;
 }
