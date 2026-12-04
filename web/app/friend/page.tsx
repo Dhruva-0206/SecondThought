@@ -1,0 +1,225 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { useAccount, useChainId, useConnect, useDisconnect, useSwitchChain, useWalletClient } from "wagmi";
+import { parseAbi } from "viem";
+import { sepolia } from "viem/chains";
+import { approvalRecordKey, type AgentDecision, type ApprovalRecordValue, type ApprovalState } from "@shared/types";
+import { api } from "@/lib/api";
+import { DEMO_USER, RESOLVER } from "@/lib/config";
+import { nodeOf, publicClient, readText } from "@/lib/ens";
+import { inr, recallPurchase } from "@/lib/format";
+import { useUser } from "@/components/Providers";
+import { TxChip } from "@/components/TxChip";
+import { etherscanTx } from "@/lib/ens";
+
+const abi = parseAbi(["function setText(bytes32 node, string key, string value)"]);
+const NEW_LIMIT = "999999";
+
+interface Row { d: AgentDecision; state: ApprovalState }
+
+export default function FriendPage() {
+  const { name: saved } = useUser();
+  const [user, setUser] = useState(DEMO_USER);
+  const [friendName, setFriendName] = useState("");
+  const [friendAddr, setFriendAddr] = useState<string>("");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [lastTx, setLastTx] = useState<{ hash: string; text: string } | null>(null);
+  const [answered, setAnswered] = useState(false);
+  const [blocked, setBlocked] = useState<{ reason: string } | { unexpected: true } | null>(null);
+  const [trying, setTrying] = useState(false);
+
+  const { address, isConnected } = useAccount();
+  const chainId = useChainId();
+  const { connectors, connect, isPending: connecting, error: connectError } = useConnect();
+  const { disconnect } = useDisconnect();
+  const { switchChain, isPending: switching } = useSwitchChain();
+  const { data: wallet } = useWalletClient();
+
+  useEffect(() => { if (saved) setUser(saved); }, [saved]);
+
+  const load = useCallback(async (u: string) => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const list = (await api.history(u)).filter((d) => d.decision === "NEEDS_APPROVAL");
+      const states = await Promise.all(list.map((d) => api.approval(d.requestId).then((r) => r.state).catch(() => "PENDING" as ApprovalState)));
+      setRows(list.map((d, i) => ({ d, state: states[i] })));
+      const f = await readText(u, "friend").catch(() => "");
+      setFriendName(f);
+      const a = f ? await publicClient.getEnsAddress({ name: f }).catch(() => null) : null;
+      setFriendAddr(a ?? "");
+    } catch (e) {
+      setLoadError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { void load(user); }, [user, load]);
+
+  const wrongChain = isConnected && chainId !== sepolia.id;
+  const notFriend = isConnected && friendAddr && address && address.toLowerCase() !== friendAddr.toLowerCase();
+
+  async function answer(d: AgentDecision, value: ApprovalRecordValue) {
+    if (!wallet || !address) return;
+    setBusyId(d.requestId);
+    setActionError("");
+    try {
+      const args = [nodeOf(user), approvalRecordKey(d.requestId), value] as const;
+      await publicClient.simulateContract({ account: address, address: RESOLVER, abi, functionName: "setText", args });
+      const hash = await wallet.writeContract({ address: RESOLVER, abi, functionName: "setText", args, chain: sepolia });
+      await publicClient.waitForTransactionReceipt({ hash });
+      setLastTx({ hash, text: `${value === "APPROVED" ? "Approved" : "Refused"} on ENS` });
+      setAnswered(true);
+      setRows((rs) => rs.map((r) => (r.d.requestId === d.requestId ? { ...r, state: value } : r)));
+    } catch (e) {
+      setActionError(((e as { shortMessage?: string }).shortMessage ?? (e as Error).message).split("\n")[0]);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // The key demo moment: the friend tries to change the spending limit. The resolver must refuse.
+  async function tryChangeLimit() {
+    if (!address) return;
+    setTrying(true);
+    setBlocked(null);
+    try {
+      await publicClient.simulateContract({
+        account: address, address: RESOLVER, abi, functionName: "setText", args: [nodeOf(user), "perPurchaseLimit", NEW_LIMIT],
+      });
+      setBlocked({ unexpected: true }); // nothing is sent; this must not happen
+    } catch (e) {
+      setBlocked({ reason: ((e as { shortMessage?: string }).shortMessage ?? (e as Error).message).split("\n")[0] });
+    } finally {
+      setTrying(false);
+    }
+  }
+
+  const anyResolved = answered || rows.some((r) => r.state !== "PENDING");
+  const pending = rows.filter((r) => r.state === "PENDING");
+  const done = rows.filter((r) => r.state !== "PENDING");
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Friend</h1>
+        <p className="text-sm text-muted">Approve or refuse a friend's big purchase. Your answer is one text record on ENS, signed with your wallet.</p>
+      </div>
+
+      <section className="card space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">1. Connect your wallet</h2>
+          {isConnected && <button className="text-xs text-muted underline" onClick={() => disconnect()}>disconnect</button>}
+        </div>
+        {!isConnected ? (
+          <>
+            <button className="btn-primary w-full sm:w-auto" disabled={connecting || connectors.length === 0} onClick={() => connect({ connector: connectors[0], chainId: sepolia.id })}>
+              {connecting ? "Check MetaMask…" : "Connect MetaMask"}
+            </button>
+            {connectError && <p className="text-sm text-rose-300">{connectError.message.split("\n")[0]}</p>}
+            <p className="text-xs text-muted">Sepolia only. The web app never sees a key.</p>
+          </>
+        ) : (
+          <div className="space-y-2 text-sm">
+            <div className="font-mono text-xs">{address}</div>
+            {wrongChain ? (
+              <button className="btn-primary" disabled={switching} onClick={() => switchChain({ chainId: sepolia.id })}>Switch to Sepolia</button>
+            ) : (
+              <div className="text-emerald-300">Connected on Sepolia ✓</div>
+            )}
+            {notFriend && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-200">
+                This wallet is not {friendName}. ENS will only accept answers from the friend's wallet ({friendAddr.slice(0, 8)}…).
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="font-semibold">2. Whose purchases?</h2>
+        <div className="flex gap-2">
+          <input className="input" value={user} onChange={(e) => setUser(e.target.value.trim().toLowerCase())} aria-label="User ENS name" />
+          <button className="btn-ghost" onClick={() => load(user)} disabled={loading}>{loading ? "…" : "Reload"}</button>
+        </div>
+        {friendName && <p className="text-xs text-muted">Their friend on ENS: {friendName}</p>}
+        {loadError && <p className="text-sm text-rose-300">{loadError}</p>}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-semibold">3. Waiting for you ({pending.length})</h2>
+        {pending.length === 0 && !loading && <div className="card text-sm text-muted">Nothing is waiting. Ask {user} to try buying the laptop in the shop.</div>}
+        {pending.map(({ d }) => {
+          const meta = recallPurchase(d.requestId);
+          const item = d.item ?? meta?.item ?? "a purchase";
+          const amt = d.amountInr ?? meta?.amountInr;
+          return (
+            <div key={d.requestId} className="card space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-sm text-muted">{item}</div>
+                  <div className="text-2xl font-bold">{amt !== undefined ? inr(amt) : `${d.amountHbar} HBAR`}</div>
+                </div>
+                <span className="rounded-full border border-sky-500/50 bg-sky-500/10 px-3 py-1 text-xs font-bold uppercase text-sky-300">Needs approval</span>
+              </div>
+              <p className="text-sm text-slate-300">{d.saveAgentSays}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button className="btn-primary" disabled={!isConnected || wrongChain || busyId !== null} onClick={() => answer(d, "APPROVED")}>
+                  {busyId === d.requestId ? "Signing…" : "Approve"}
+                </button>
+                <button className="btn border border-rose-500/50 text-rose-200 hover:bg-rose-500/10" disabled={!isConnected || wrongChain || busyId !== null} onClick={() => answer(d, "REFUSED")}>
+                  Refuse
+                </button>
+              </div>
+            </div>
+          );
+        })}
+        {actionError && <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{actionError}</div>}
+        {lastTx && (
+          <div className="card flex flex-wrap items-center gap-2 text-sm">
+            <span>{lastTx.text}.</span>
+            <TxChip href={etherscanTx(lastTx.hash)} label="ENS record · Etherscan" hash={lastTx.hash} tone="sky" />
+          </div>
+        )}
+        {done.length > 0 && (
+          <div className="space-y-2">
+            <div className="text-xs uppercase tracking-wider text-muted">Already answered</div>
+            {done.map(({ d, state }) => (
+              <div key={d.requestId} className="card flex items-center justify-between gap-3 py-3 text-sm">
+                <span className="truncate">{d.item ?? recallPurchase(d.requestId)?.item ?? "purchase"} · {d.amountInr !== undefined ? inr(d.amountInr) : `${d.amountHbar} HBAR`}</span>
+                <span className={state === "APPROVED" ? "text-emerald-300" : "text-rose-300"}>{state === "APPROVED" ? "Approved ✓" : "Refused ✗"}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {anyResolved && (
+        <section className="card space-y-3 border-amber-500/30">
+          <h2 className="font-semibold">4. What a friend can NOT do</h2>
+          <p className="text-sm text-muted">You can answer approvals. Can you also loosen their rules? Try it.</p>
+          <button className="btn border border-amber-500/60 text-amber-200 hover:bg-amber-500/10" disabled={!isConnected || wrongChain || trying} onClick={tryChangeLimit}>
+            {trying ? "Trying…" : "Try to change their spending limit"}
+          </button>
+          {blocked && "reason" in blocked && (
+            <div role="alert" data-testid="blocked-card" className="rounded-2xl border-2 border-rose-500 bg-rose-500/15 p-4">
+              <div className="text-lg font-extrabold text-rose-200">⛔ Blocked</div>
+              <p className="mt-1 text-sm text-rose-100">As a friend you can only approve or refuse. You cannot change their rules.</p>
+              <p className="mt-3 break-words font-mono text-xs text-rose-200/80">
+                setText({user}, "perPurchaseLimit", "{NEW_LIMIT}") → {blocked.reason}
+              </p>
+              <p className="mt-2 text-xs text-rose-200/70">Rejected by the ENS resolver on Sepolia before anything was sent.</p>
+            </div>
+          )}
+          {blocked && "unexpected" in blocked && (
+            <div className="rounded-xl border border-amber-500 bg-amber-500/10 p-3 text-sm text-amber-200">Unexpected: the resolver would accept this. Nothing was sent. Check the resolver permissions.</div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
