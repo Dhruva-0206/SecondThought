@@ -15,6 +15,7 @@
     "status": "bash scripts/status.sh",
     "hedera:setup": "tsx server/hedera/setup.ts",
     "hedera:associate": "tsx server/hedera/associate.ts",
+    "hedera:topup": "tsx server/hedera/topup.ts",
     "hedera:swap": "tsx server/hedera/swap-demo.ts"
   },
   "devDependencies": {
