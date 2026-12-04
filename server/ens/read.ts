@@ -15,7 +15,8 @@ async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Prom
   const hit = ttl > 0 ? cache.get(key) : undefined;
   if (hit && Date.now() - hit.at < ttl) return hit.v as T;
   const v = await load();
-  cache.set(key, { at: Date.now(), v });
+  // Never cache "not found" for rules (a name minted a moment later must be visible at once), nor ttl-0 reads.
+  if (ttl > 0 && (v !== "" || ttl <= APPROVAL_TTL_MS)) cache.set(key, { at: Date.now(), v });
   return v;
 }
 

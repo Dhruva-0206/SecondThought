@@ -23,7 +23,8 @@
     "hedera:swap": "tsx server/hedera/swap-demo.ts",
     "ens:compile": "tsx server/ens/compile.ts",
     "ens:setup": "tsx server/ens/setup.ts",
-    "ens:roletest": "tsx server/ens/roletest.ts"
+    "ens:roletest": "tsx server/ens/roletest.ts",
+    "ens:friend": "tsx server/ens/friend.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
