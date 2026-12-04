@@ -10,6 +10,8 @@ export interface Facts {
   goalProgressInr: number;
   flags: Flag[];
   baseline: Decision;
+  // TRADE only: real Uniswap v3 pool data (mainnet). Use these numbers in the debate.
+  market?: { token: string; priceChangePct2h: number; volatilityAnnualised?: number; windowHours: number };
 }
 
 export const FLAG_TEXT: Record<Flag, string> = {
@@ -27,7 +29,16 @@ export const FLAG_TEXT: Record<Flag, string> = {
 const what = (r: Facts["request"]) =>
   r.kind === "TRADE" ? `swapping ${r.tokenIn} to ${r.tokenOut}` : (r.item ?? r.merchant ?? "this");
 
-const list = (flags: Flag[]) => flags.map((f) => FLAG_TEXT[f]).join(", ");
+// With market data, the price flags quote the real numbers.
+const flagText = (f: Facts, flag: Flag): string => {
+  const m = f.market;
+  if (m && flag === "PRICE_SPIKE") return `${m.token} is up ${m.priceChangePct2h}% in ${m.windowHours} hours, so you would be chasing the price`;
+  if (m && flag === "HIGH_VOLATILITY" && m.volatilityAnnualised !== undefined) return `${m.token} volatility is ${Math.round(m.volatilityAnnualised * 100)}%, very high`;
+  return FLAG_TEXT[flag];
+};
+const list = (flags: Flag[], f: Facts) => flags.map((x) => flagText(f, x)).join(", ");
+const marketLine = (f: Facts) =>
+  f.market ? `${f.market.token} is ${f.market.priceChangePct2h >= 0 ? "up" : "down"} ${Math.abs(f.market.priceChangePct2h)}% in ${f.market.windowHours} hours${f.market.volatilityAnnualised !== undefined ? ` (volatility ${Math.round(f.market.volatilityAnnualised * 100)}%)` : ""}. ` : "";
 
 export function templateText(f: Facts, decision: Decision) {
   const w = what(f.request);
@@ -37,15 +48,15 @@ export function templateText(f: Facts, decision: Decision) {
   if (decision === "ALLOW") {
     return {
       spendAgentSays: `${w} for ₹${a} is a fair treat, and you still have ₹${left} left this month.`,
-      saveAgentSays: `Small and within budget, so I agree. Your ${goal} stays on track.`,
+      saveAgentSays: `${marketLine(f)}Small and within budget, so I agree. Your ${goal} stays on track.`,
       finalReason: "Within your limit and no impulse signs. Allowed.",
     };
   }
   if (decision === "BLOCK_AND_SAVE") {
     return {
-      spendAgentSays: `I would enjoy ${w}, but I can't argue with the signs: ${list(f.flags) || "it looks impulsive"}.`,
+      spendAgentSays: `I would enjoy ${w}, but I can't argue with the signs: ${list(f.flags, f) || "it looks impulsive"}.`,
       saveAgentSays: `₹${a} is better in your ${goal}. You have ₹${left} left this month.`,
-      finalReason: `Blocked because ${list(f.flags) || "it looks impulsive"}. The ₹${a} goes to your savings.`,
+      finalReason: `Blocked because ${list(f.flags, f) || "it looks impulsive"}. The ₹${a} goes to your savings.`,
     };
   }
   return {
