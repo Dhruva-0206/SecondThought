@@ -18,13 +18,15 @@ function Row({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
 export function ProfileCard({ name }: { name: string }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let stop = false;
     setData(null);
     setError("");
     (async () => {
-      for (let attempt = 0; attempt < 6 && !stop; attempt++) {
+      for (let attempt = 0; attempt < 20 && !stop; attempt++) {
+        setTries(attempt);
         try {
           const [user, spend, save] = await Promise.all([
             readRecords(name, USER_KEYS),
@@ -32,9 +34,9 @@ export function ProfileCard({ name }: { name: string }) {
             readRecords(`save.${name}`, AGENT_KEYS),
           ]);
           if (user.role === "user") { if (!stop) setData({ user, spend, save }); return; }
-          if (attempt === 5 && !stop) setError(`${name} has no SecondThought records on ENS.`);
+          if (attempt === 19 && !stop) setError(`${name} has no SecondThought records on ENS.`);
         } catch (e) {
-          if (attempt === 5 && !stop) setError((e as Error).message.split("\n")[0]);
+          if (attempt === 19 && !stop) setError((e as Error).message.split("\n")[0]);
         }
         await new Promise((r) => setTimeout(r, 2500));
       }
@@ -43,7 +45,7 @@ export function ProfileCard({ name }: { name: string }) {
   }, [name]);
 
   if (error) return <div className="card text-sm text-rose-300">{error}</div>;
-  if (!data) return <div className="card animate-pulse text-sm text-muted">Reading {name} from ENS…</div>;
+  if (!data) return <div className="card animate-pulse text-sm text-muted">Reading {name} from ENS…{tries > 2 ? ` still waiting for the new records to show up (${tries})` : ""}</div>;
 
   const { user, spend, save } = data;
   const verified = computeRulesHash(user) === user.rulesHash;

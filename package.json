@@ -24,7 +24,10 @@
     "ens:compile": "tsx server/ens/compile.ts",
     "ens:setup": "tsx server/ens/setup.ts",
     "ens:roletest": "tsx server/ens/roletest.ts",
-    "ens:friend": "tsx server/ens/friend.ts"
+    "ens:friend": "tsx server/ens/friend.ts",
+    "web:dev": "pnpm --filter web dev",
+    "web:build": "pnpm --filter web build",
+    "web:e2e": "node scripts/web-e2e.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

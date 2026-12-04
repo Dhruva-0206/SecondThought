@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useAccount, useChainId, useConnect, useDisconnect, useSwitchChain, useWalletClient } from "wagmi";
-import { parseAbi } from "viem";
+import { parseAbi, toFunctionSelector } from "viem";
 import { sepolia } from "viem/chains";
 import { approvalRecordKey, type AgentDecision, type ApprovalRecordValue, type ApprovalState } from "@shared/types";
 import { api } from "@/lib/api";
@@ -14,6 +14,15 @@ import { etherscanTx } from "@/lib/ens";
 
 const abi = parseAbi(["function setText(bytes32 node, string key, string value)"]);
 const NEW_LIMIT = "999999";
+const NOT_AUTHORISED = toFunctionSelector("NotAuthorised()");
+
+// Short, readable reason for a failed call. The resolver's own error is NotAuthorised().
+function explain(e: unknown): string {
+  const msg = (e as Error).message ?? "";
+  if (msg.includes(NOT_AUTHORISED)) return "reverted: NotAuthorised() (the ENS resolver refused this wallet)";
+  if (/reverted|execution/i.test(msg)) return "reverted by the ENS resolver";
+  return ((e as { shortMessage?: string }).shortMessage ?? msg).split(/\r?\n/)[0];
+}
 
 interface Row { d: AgentDecision; state: ApprovalState }
 
@@ -76,7 +85,7 @@ export default function FriendPage() {
       setAnswered(true);
       setRows((rs) => rs.map((r) => (r.d.requestId === d.requestId ? { ...r, state: value } : r)));
     } catch (e) {
-      setActionError(((e as { shortMessage?: string }).shortMessage ?? (e as Error).message).split("\n")[0]);
+      setActionError(explain(e));
     } finally {
       setBusyId(null);
     }
@@ -93,7 +102,7 @@ export default function FriendPage() {
       });
       setBlocked({ unexpected: true }); // nothing is sent; this must not happen
     } catch (e) {
-      setBlocked({ reason: ((e as { shortMessage?: string }).shortMessage ?? (e as Error).message).split("\n")[0] });
+      setBlocked({ reason: explain(e) });
     } finally {
       setTrying(false);
     }

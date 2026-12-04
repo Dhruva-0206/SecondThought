@@ -6,8 +6,10 @@ pnpm install              # once; also enables the git hooks
 pnpm demo                 # tops up USER if < 50 HBAR, starts the server, runs 3 decisions (rules from ENS), the friend refuses on ENS, verifies, prints a table
 pnpm ens:roletest         # the friend can write an approval record and NOTHING else (needs the friend key in .env)
 pnpm ens:friend <name> <requestId> APPROVED|REFUSED   # friend answers by hand
+pnpm server:dev           # real API on :8788 (CORS for WEB_ORIGIN, default http://localhost:3000)
+pnpm web:dev              # web app on :3000 (or: pnpm web:build, then pnpm --filter web start)
+pnpm web:e2e              # clicks through every page in Chrome, rewrites docs/screenshots (needs server + web running)
 pnpm mock                 # optional: mock API on :8787 for the web app
-pnpm server:dev           # real API on :8788 (then: curl localhost:8788/log)
 ```
 Needs `.env` with the Hedera accounts, `HEDERA_TOPIC_ID`, `HEDERA_COMMIT_SALT` and `HBAR_INR_RATE=100` (testnet demo rate). Optional: `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` (+ `LLM_MODEL`) for LLM debates; `pnpm agents:hashes` prints rulesHash and promptHash.
 
