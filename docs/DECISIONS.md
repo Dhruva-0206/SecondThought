@@ -10,3 +10,9 @@
 - 2026-12-04 — Do not depend on Hedera Agent Accounts (early access only); use normal accounts + limits in the server — avoids a blocker.
 - 2026-12-04 — x402 via public facilitator https://x402.org/facilitator (supports hedera:testnet, no API key) — nice-to-have only.
 - 2026-12-04 — SaucerSwap V2 testnet is usable for the savings DeFi action: router 0.0.1414040, quoter 0.0.1390002, WHBAR token 0.0.15058; HBAR/USDC (0.0.5449) pool 0.0.9283328 quotes 1 HBAR = 2.12 USDC; plan a 1–5 HBAR swap (needs USDC association on SAVINGS, router call with HBAR value) — verified by REST API + QuoterV2 call, no money moved.
+- 2026-12-04 — Savings DeFi action = SaucerSwap V2 testnet swap HBAR → USDC (counts as a "trade"); own vault contract only as fallback — real swap works on testnet (router 0.0.1414040).
+- 2026-12-04 — Agent Accounts: ask Hedera for access; build with normal accounts + server limits meanwhile — no dependency on early access.
+- 2026-12-04 — HCS: hashed commitments + private openings in the server store (salt in .env only), so each hash can be shown to match a real decision via `/verify/:requestId`.
+- 2026-12-04 — ENS role test must also prove the friend CANNOT edit any other record — proves the role is narrow.
+- 2026-12-04 — Uniswap: router contracts on Sepolia are enough; README points to exact lines — no API dependency.
+- 2026-12-04 — Demo rate HBAR_INR_RATE=100 on testnet; list under Known limits in the README — testnet HBAR has no real price.
