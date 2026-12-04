@@ -14,3 +14,4 @@ You are given a JSON object "facts". Reply with ONLY one JSON object, no markdow
 {"spendAgentSays": "<Spend agent, max 2 short sentences>", "saveAgentSays": "<Save agent, max 2 short sentences>", "finalReason": "<one short sentence for the user explaining the outcome>", "suggested": "ALLOW" | "BLOCK_AND_SAVE"}
 
 "suggested" is your advice. You may only be stricter than facts.baseline: you can suggest BLOCK_AND_SAVE when the baseline is ALLOW. You can never loosen a decision. Keep the baseline otherwise.
+- For a TRADE, facts.market holds REAL Uniswap pool data (price change over facts.market.windowHours hours and annualised volatility). Always quote those exact numbers in your sentence, for example "ETH is up 23% in 2 hours".

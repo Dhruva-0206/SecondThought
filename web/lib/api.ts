@@ -4,6 +4,7 @@ import type {
   CreateUserResponse,
   DecisionRequest,
   LogEntry,
+  MarketSnapshot,
   UserStats,
   VerifyResponse,
 } from "@shared/types";
@@ -31,4 +32,5 @@ export const api = {
   stats: (ens: string) => call<UserStats>(`/stats/${ens}`),
   verify: (id: string) => call<VerifyResponse>(`/verify/${id}`),
   log: () => call<LogEntry[]>("/log"),
+  market: (token: string, demo: boolean) => call<MarketSnapshot>(`/market/${token}${demo ? "?demo=1" : ""}`),
 };

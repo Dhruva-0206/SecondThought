@@ -25,6 +25,11 @@ Needs `.env` with the Hedera accounts, `HEDERA_TOPIC_ID`, `HEDERA_COMMIT_SALT` a
 - Friend moment: laptop = NEEDS_APPROVAL, `/approval/:id` = PENDING; Shan writes `secondthought.approval.<id> = REFUSED` on ENS; `/approval` = REFUSED. Then `pnpm ens:roletest`: every other write (rulesHash, limit, addr, owner, resolver) reverts.
 - Any visitor: `POST /users {"name":"alice"}` mints alice.secondthought.eth + spend./save. in one tx (about 11 s), no wallet.
 
+## Uniswap trade guard (Trade page)
+- Market card: real Uniswap v3 mainnet pool data (price, 2h change, volatility, pool link). Allowed trade = a real Uniswap swap on Sepolia (ETH to LINK/UNI/USDC/DAI, cap 0.005 ETH).
+- Chasing-the-price demo: tick **Demo mode** (or start the server with `DEMO_FOMO=on`): +25% is forced, labelled in the UI, the trade is blocked and the money is saved on Hedera.
+- `pnpm uniswap:check` verifies the Uniswap addresses and pools on-chain. Needs `ETH_INR_RATE=600000` in `.env`.
+
 ## 2-minute talk track
 1. (0:00) "Every AI agent project protects you from your agent. SecondThought protects you from yourself."
 2. (0:15) Two agents, Spend and Save. A rule layer sets the decision (limit, impulse items, late night, low budget, repeats, price spike). An LLM writes the debate and can only make it stricter; with no LLM key we use templates.

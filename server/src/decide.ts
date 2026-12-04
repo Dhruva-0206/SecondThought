@@ -1,6 +1,6 @@
 // POST /decide logic: engine -> real HBAR move -> HCS commitment -> stored decision.
 import { randomUUID } from "node:crypto";
-import type { AgentDecision, AgentEngine, DecisionContext, DecisionRequest, TxRef, UserRules } from "../../shared/types.ts";
+import type { AgentDecision, AgentEngine, DecisionContext, DecisionRequest, MarketSnapshot, SwapInfo, TxRef, UserRules } from "../../shared/types.ts";
 import { clientFor, requireEnv } from "../hedera/client.ts";
 import { makeCommitment, submitCommitment } from "../hedera/hcs.ts";
 import { swapHbarForUsdc } from "../hedera/saucerswap.ts";
@@ -8,6 +8,8 @@ import { transferHbar } from "../hedera/transfer.ts";
 import { categoryOf, promptHash } from "../agents/index.ts";
 import { inrToHbar, loadRules, rulesHash } from "./config.ts";
 import { UnknownEnsUser, loadUserRules } from "../ens/read.ts";
+import { getMarket, signalToken } from "../uniswap/market.ts";
+import { canSwap, inrToEth, swapEthForToken } from "../uniswap/swap.ts";
 import { addDecision, addOpening, decisionsFor } from "./store.ts";
 
 let userClient: ReturnType<typeof clientFor>;
@@ -58,13 +60,34 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
   }
   console.log(`rules for ${req.userEnsName} from ${rulesVerified ? "ENS (verified against rulesHash)" : "ENS/local (NOT verified)"}`);
   const amountHbar = inrToHbar(req.amount);
-  const verdict = await engine.decide(req, rules, buildContext(req.userEnsName, rules));
+  // TRADE: real market data from a Uniswap v3 mainnet pool is the "chasing the price" signal.
+  let market: MarketSnapshot | undefined;
+  const ctx = buildContext(req.userEnsName, rules);
+  if (req.kind === "TRADE") {
+    const token = signalToken(req.tokenIn, req.tokenOut);
+    market = token ? await getMarket(token, { demo: req.demoFomo }) : undefined;
+    if (market) {
+      ctx.priceChangePct = market.priceChangePct2h;
+      ctx.volatility = market.volatility;
+    }
+  }
+  const verdict = await engine.decide(req, rules, ctx);
   const { userClient, saveClient } = clients();
   const txs: TxRef[] = [];
   let usdcOut: number | undefined;
+  let swap: SwapInfo | undefined;
 
   // Server owns the money moves. The engine only decides.
-  if (verdict.decision === "ALLOW") {
+  if (verdict.decision === "ALLOW" && req.kind === "TRADE") {
+    // Real Uniswap v3 swap on Sepolia. A failed swap is reported in the response, never thrown.
+    if (canSwap(req.tokenIn, req.tokenOut)) {
+      const r = await swapEthForToken(req.tokenOut!, inrToEth(req.amount));
+      txs.push(...r.txs);
+      swap = r.info;
+    } else {
+      swap = { tokenIn: req.tokenIn ?? "?", tokenOut: req.tokenOut ?? "?", amountInEth: 0, quoteOut: 0, minOut: 0, error: "no Sepolia pool for this pair (swaps run ETH to USDC, UNI, LINK or DAI)" };
+    }
+  } else if (verdict.decision === "ALLOW") {
     // The operator account stands in for the merchant.
     txs.push(await transferHbar(userClient, requireEnv("HEDERA_USER_ID"), requireEnv("HEDERA_OPERATOR_ID"), amountHbar, "PAYMENT"));
   } else if (verdict.decision === "BLOCK_AND_SAVE") {
@@ -115,6 +138,8 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     ...verdict,
     amountInr: req.amount,
     item: req.item,
+    market,
+    swap,
     amountHbar,
     usdcOut,
     txs,

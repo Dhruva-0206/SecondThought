@@ -1,6 +1,7 @@
 // node scripts/web-e2e.mjs -> clicks through the whole story in Chrome and writes docs/screenshots/*.png.
 // Needs: server on :8788, web on :3000, Chrome, and .env (the friend key is used ONLY here, to stand in for MetaMask).
 import { chromium } from "playwright-core";
+import { rmSync } from "node:fs";
 import { createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
@@ -26,6 +27,8 @@ async function rpc(method, params = []) {
   return j.result;
 }
 
+// Start from clean server data, like `pnpm demo` does (the weekly repeat-category rule would block the third coffee).
+rmSync("server/data", { recursive: true, force: true });
 const browser = await chromium.launch({ executablePath: CHROME });
 const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 } });
 await ctx.exposeFunction("__rpc", async (method, params) => {
@@ -109,14 +112,22 @@ await h.getByRole("button", { name: "Public log" }).click();
 await h.waitForSelector("text=commitment", { timeout: 30000 });
 await shot(h, "11-public-log");
 
-// 5. Trade.
-step("trade");
+// 5. Trade: a real Uniswap swap on Sepolia, then demo mode (+25% forced) gets blocked.
+step("trade: allowed, real Uniswap swap");
 await h.goto(`${WEB}/trade`, { waitUntil: "networkidle" });
+await h.waitForSelector("text=from Uniswap v3 pool", { timeout: 30000 });
 await h.getByRole("button", { name: "Ask my agents" }).click();
-await h.waitForSelector("text=Your agents are discussing", { timeout: 5000 }).catch(() => {});
-await h.waitForSelector("text=/Allowed|Blocked, saved instead|Needs approval/", { timeout: 90000 });
+await h.waitForSelector("text=Uniswap swap ·", { timeout: 120000 });
 await h.waitForTimeout(600);
-await shot(h, "12-trade");
+await shot(h, "12-trade-allow-swap");
+step("trade: demo mode, chasing the price");
+await h.goto(`${WEB}/trade`, { waitUntil: "networkidle" });
+await h.getByLabel(/Demo mode/).check();
+await h.waitForSelector("text=Demo mode · +25% forced", { timeout: 30000 });
+await h.getByRole("button", { name: "Ask my agents" }).click();
+await h.waitForSelector("text=Blocked, saved instead", { timeout: 120000 });
+await h.waitForTimeout(600);
+await shot(h, "12b-trade-fomo-blocked");
 
 // 6. Phone width.
 const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });

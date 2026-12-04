@@ -1,32 +1,47 @@
 "use client";
-import { useState } from "react";
-import type { AgentDecision } from "@shared/types";
+import { useEffect, useState } from "react";
+import type { AgentDecision, MarketSnapshot } from "@shared/types";
 import { api } from "@/lib/api";
 import { rememberPurchase } from "@/lib/format";
 import { NeedAccount } from "@/components/NeedAccount";
 import { DecisionView } from "@/components/DecisionView";
+import { MarketCard } from "@/components/MarketCard";
 import { Thinking } from "@/components/Thinking";
 
-const tokens = ["HBAR", "USDC", "ETH", "WBTC", "UNI", "PEPE"];
+// Swaps run on Sepolia (Uniswap v3): the server wallet sells ETH. These are the tokens with a liquid pool.
+const buyTokens = ["LINK", "UNI", "USDC", "DAI"];
+// Which token's mainnet pool is the "chasing the price" signal: the one bought, else ETH.
+const signalOf = (buy: string) => (buy === "LINK" || buy === "UNI" ? buy : "ETH");
 
 function Trade({ name }: { name: string }) {
-  const [tokenIn, setIn] = useState("USDC");
-  const [tokenOut, setOut] = useState("PEPE");
-  const [amount, setAmount] = useState("1500");
+  const [tokenOut, setOut] = useState("LINK");
+  const [amount, setAmount] = useState("600");
+  const [demo, setDemo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AgentDecision | null>(null);
   const [error, setError] = useState("");
+  const [market, setMarket] = useState<MarketSnapshot | null>(null);
+  const [marketError, setMarketError] = useState("");
+
+  const signal = signalOf(tokenOut);
+  useEffect(() => {
+    let stop = false;
+    setMarket(null);
+    setMarketError("");
+    api.market(signal, demo).then((m) => !stop && setMarket(m)).catch((e) => !stop && setMarketError((e as Error).message));
+    return () => { stop = true; };
+  }, [signal, demo]);
 
   const n = Number(amount);
-  const valid = n > 0 && tokenIn !== tokenOut;
+  const valid = n > 0;
 
   async function go() {
     setBusy(true);
     setResult(null);
     setError("");
     try {
-      const item = `Trade ${tokenIn} → ${tokenOut}`;
-      const d = await api.decide({ kind: "TRADE", userEnsName: name, amount: n, tokenIn, tokenOut, item });
+      const item = `Trade ETH → ${tokenOut}`;
+      const d = await api.decide({ kind: "TRADE", userEnsName: name, amount: n, tokenIn: "ETH", tokenOut, item, demoFomo: demo || undefined });
       rememberPurchase(d.requestId, { item, amountInr: n });
       setResult(d);
     } catch (e) {
@@ -36,34 +51,42 @@ function Trade({ name }: { name: string }) {
     }
   }
 
-  const select = "input appearance-none";
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Trade</h1>
-        <p className="text-sm text-muted">Impulse trading gets the same second thought as impulse shopping.</p>
+        <p className="text-sm text-muted">Impulse trading gets the same second thought as impulse shopping. Allowed trades are real Uniswap v3 swaps on Sepolia.</p>
       </div>
-      <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
-        Uniswap swap coming next. For now the agents decide and the decision is recorded; the swap itself is not executed yet.
-      </div>
+
+      {market ? <MarketCard m={market} /> : marketError ? <div className="card text-sm text-muted">No market signal right now ({marketError}). The agents decide without it.</div> : <div className="card animate-pulse text-sm text-muted">Reading the Uniswap v3 pool on Ethereum mainnet…</div>}
+
       <div className="card space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <label className="space-y-1 text-sm text-muted">Sell
-            <select className={select} value={tokenIn} onChange={(e) => setIn(e.target.value)}>{tokens.map((t) => <option key={t}>{t}</option>)}</select>
+            <select className="input appearance-none" value="ETH" disabled aria-label="Sell"><option>ETH</option></select>
           </label>
           <label className="space-y-1 text-sm text-muted">Buy
-            <select className={select} value={tokenOut} onChange={(e) => setOut(e.target.value)}>{tokens.map((t) => <option key={t}>{t}</option>)}</select>
+            <select className="input appearance-none" value={tokenOut} onChange={(e) => setOut(e.target.value)} aria-label="Buy">{buyTokens.map((t) => <option key={t}>{t}</option>)}</select>
           </label>
         </div>
         <label className="block space-y-1 text-sm text-muted">Amount (₹)
           <input className="input" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
         </label>
-        {tokenIn === tokenOut && <p className="text-sm text-amber-300">Pick two different tokens.</p>}
+        <label className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+          <span><b className="text-amber-300">Demo mode:</b> force a +25% price spike in the last 2 hours, to show "chasing the price → blocked" on demand. Real data otherwise.</span>
+        </label>
         <button className="btn-primary w-full" disabled={!valid || busy} onClick={go}>{busy ? "…" : "Ask my agents"}</button>
       </div>
+
       {busy && <Thinking />}
       {error && <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</div>}
-      {result && <DecisionView key={result.requestId} d={result} />}
+      {result && (
+        <>
+          {result.market && <MarketCard m={result.market} title="What the agents saw" />}
+          <DecisionView key={result.requestId} d={result} />
+        </>
+      )}
     </div>
   );
 }

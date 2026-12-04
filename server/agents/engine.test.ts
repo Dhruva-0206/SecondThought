@@ -99,3 +99,20 @@ describe("hashes", () => {
     expect(promptHash()).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+describe("trade market numbers in the debate (template fallback)", () => {
+  it("quotes the real price change when the price spiked", async () => {
+    const engine = createEngine(async () => undefined);
+    const req = { kind: "TRADE" as const, userEnsName: "t.secondthought.eth", amount: 300, tokenIn: "ETH", tokenOut: "LINK" };
+    const out = await engine.decide(req, rules, { budgetLeftInr: 15000, goalProgressInr: 0, recentDecisions: [], priceChangePct: 25, volatility: 0.3 });
+    expect(out.decision).toBe("BLOCK_AND_SAVE");
+    expect(out.finalReason).toContain("LINK is up 25% in 2 hours");
+  });
+  it("mentions the market on an allowed trade too", async () => {
+    const engine = createEngine(async () => undefined);
+    const req = { kind: "TRADE" as const, userEnsName: "t.secondthought.eth", amount: 300, tokenIn: "ETH", tokenOut: "LINK" };
+    const out = await engine.decide(req, rules, { budgetLeftInr: 15000, goalProgressInr: 0, recentDecisions: [], priceChangePct: 1.2, volatility: 0.1 });
+    expect(out.decision).toBe("ALLOW");
+    expect(out.saveAgentSays).toContain("LINK is up 1.2% in 2 hours");
+  });
+});

@@ -7,6 +7,7 @@ import { log, verify } from "./verify.ts";
 import { hbarInrRate } from "./config.ts";
 import { decisionById, decisionsFor } from "./store.ts";
 import { UnknownEnsUser, readApproval } from "../ens/read.ts";
+import { getMarket } from "../uniswap/market.ts";
 import { HttpError, createUser } from "../ens/users.ts";
 
 if (typeof process.loadEnvFile === "function") {
@@ -66,6 +67,10 @@ const server = createServer(async (req, res) => {
       if (!d) return send(404, { error: "unknown requestId" });
       const body: ApprovalResponse = { state: await readApproval(d.ensName, parts[1]) };
       return send(200, body);
+    }
+    if (req.method === "GET" && parts[0] === "market" && parts[1]) {
+      const m = await getMarket(parts[1], { demo: url.searchParams.get("demo") === "1" });
+      return m ? send(200, m) : send(404, { error: `no market signal for ${parts[1]}` });
     }
     if (req.method === "POST" && url.pathname === "/users") {
       let body = "";

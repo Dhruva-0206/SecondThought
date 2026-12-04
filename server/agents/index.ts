@@ -4,6 +4,7 @@ import { agentConfig, configRulesHash } from "../src/config.ts";
 import { applyStricterOnly, askLlm, promptHash, provider, type LlmOutput } from "./llm.ts";
 import { applyRules, categorize } from "./rules.ts";
 import { friendName, templateText, type Facts } from "./templates.ts";
+import { signalToken } from "../uniswap/market.ts";
 
 export { configRulesHash as rulesHash, promptHash };
 export const categoryOf = (req: DecisionRequest) => (req.kind === "PURCHASE" ? categorize(req, agentConfig) : undefined);
@@ -26,6 +27,10 @@ export function createEngine(ask: (f: Facts) => Promise<LlmOutput | undefined> =
         goalProgressInr: ctx.goalProgressInr,
         flags,
         baseline,
+        market:
+          req.kind === "TRADE" && ctx.priceChangePct !== undefined
+            ? { token: signalToken(req.tokenIn, req.tokenOut) ?? "?", priceChangePct2h: ctx.priceChangePct, volatilityAnnualised: ctx.volatility, windowHours: 2 }
+            : undefined,
       };
 
       const llm = await ask(facts); // undefined = no key, failure, or over 8 s
