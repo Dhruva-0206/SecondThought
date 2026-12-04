@@ -1,13 +1,15 @@
 // Mint names under the parent and set their records. Used by `pnpm ens:setup` and POST /users.
-import { encodeFunctionData, namehash, parseAbi, zeroAddress, type Address } from "viem";
+// Subnames are resolver records (ENSIP-10 wildcard on the parent's resolver), so a new user costs one transaction.
+import { encodeFunctionData, keccak256, namehash, parseAbi, toBytes, type Address } from "viem";
 import type { TxRef } from "../../shared/types.ts";
 import { agentConfig, configRulesHash } from "../src/config.ts";
 import { promptHash } from "../agents/index.ts";
-import { ADDR, nameWrapperAbi, registryAbi } from "./abi.ts";
-import { account, env, publicClient, resolverAddress, send } from "./client.ts";
+import { account, env, resolverAddress, send } from "./client.ts";
+import { readText } from "./read.ts";
 
 export const PARENT = process.env.ENS_PARENT_NAME || "secondthought.eth";
 export const nodeOf = (name: string) => namehash(name);
+export const labelId = (label: string) => BigInt(keccak256(toBytes(label)));
 export const NAME_RE = /^[a-z0-9-]{3,20}$/;
 export const RESERVED = new Set(["spend", "save", "shan", "demo", "www", "admin", "friend"]);
 
@@ -21,9 +23,9 @@ const resolverAbi = parseAbi([
   "function multicall(bytes[] data) returns (bytes[])",
 ]);
 
+// A name is taken when it already has a role record. Not cached: a fresh read decides.
 export async function isTaken(name: string): Promise<boolean> {
-  const owner = await publicClient().readContract({ address: ADDR.registry, abi: registryAbi, functionName: "owner", args: [nodeOf(name)] });
-  return owner !== zeroAddress;
+  return (await readText(name, "role", 0)) !== "";
 }
 
 // EVM address of a Hedera account, from the mirror node (long-zero or alias).
@@ -37,21 +39,9 @@ export async function hederaEvmAddress(accountId: string): Promise<`0x${string}`
   }
 }
 
-async function createSubname(parent: string, label: string): Promise<TxRef> {
-  const expiry = (await publicClient().readContract({
-    address: ADDR.nameWrapper, abi: nameWrapperAbi, functionName: "getData", args: [BigInt(nodeOf(PARENT))],
-  }))[2];
-  return send("SERVER", {
-    address: ADDR.nameWrapper,
-    abi: nameWrapperAbi,
-    functionName: "setSubnodeRecord",
-    args: [nodeOf(parent), label, account("SERVER").address, resolverAddress(), 0n, 0, expiry],
-  });
-}
-
 type Rec = { name: string; texts: Record<string, string>; addrs?: { coinType: bigint; value: `0x${string}` }[]; friend?: Address };
 
-async function writeRecords(recs: Rec[]): Promise<TxRef> {
+export async function writeRecords(recs: Rec[]): Promise<TxRef> {
   const calls: `0x${string}`[] = [];
   for (const r of recs) {
     const node = nodeOf(r.name);
@@ -82,7 +72,9 @@ export function friendAddress(): Address {
   return env("SEPOLIA_FRIEND_ADDRESS") as Address;
 }
 
-// Creates <name>.<parent>, spend.<name>.<parent>, save.<name>.<parent> with default rules, hashes and friend role.
+export const serverAddress = () => account("SERVER").address;
+
+// Creates <name>.<parent>, spend.<name>.<parent>, save.<name>.<parent> with default rules, hashes and the friend role.
 export async function createUserNames(name: string): Promise<UserNames> {
   const user = `${name}.${PARENT}`;
   const spend = `spend.${user}`;
@@ -92,54 +84,42 @@ export async function createUserNames(name: string): Promise<UserNames> {
   const rulesH = configRulesHash();
   const promptH = promptHash();
   const model = process.env.LLM_MODEL ?? "template";
-  const txs: TxRef[] = [];
-
-  txs.push(await createSubname(PARENT, name));
-  txs.push(await createSubname(user, "spend"));
-  txs.push(await createSubname(user, "save"));
 
   const coin = async (id: string) => {
     const a = id ? await hederaEvmAddress(id) : undefined;
     return a ? [{ coinType: HEDERA_TESTNET_COIN_TYPE, value: a }] : [];
   };
-  txs.push(
-    await writeRecords([
-      {
-        name: user,
-        friend: friendAddress(),
-        texts: {
-          role: "user",
-          goal: r.goalName,
-          goalAmountInr: String(r.goalAmount),
-          monthlyBudget: String(r.monthlyBudget),
-          perPurchaseLimit: String(r.perPurchaseLimit),
-          friend: r.friendEnsName,
-          rulesHash: rulesH,
-          "hedera.account": ids.user,
-        },
-        addrs: await coin(ids.user),
+  const tx = await writeRecords([
+    {
+      name: user,
+      friend: friendAddress(),
+      texts: {
+        role: "user",
+        goal: r.goalName,
+        goalAmountInr: String(r.goalAmount),
+        monthlyBudget: String(r.monthlyBudget),
+        perPurchaseLimit: String(r.perPurchaseLimit),
+        friend: r.friendEnsName,
+        rulesHash: rulesH,
+        "hedera.account": ids.user,
       },
-      {
-        name: spend,
-        texts: { role: "spend-agent", rulesHash: rulesH, promptHash: promptH, model, version: "1", "hedera.account": ids.spend },
-        addrs: await coin(ids.spend),
-      },
-      {
-        name: save,
-        texts: { role: "save-agent", rulesHash: rulesH, promptHash: promptH, model, version: "1", "hedera.account": ids.save },
-        addrs: await coin(ids.save),
-      },
-    ]),
-  );
-  return { ensName: user, spendEnsName: spend, saveEnsName: save, rulesHash: rulesH, promptHash: promptH, txs };
+      addrs: await coin(ids.user),
+    },
+    {
+      name: spend,
+      texts: { role: "spend-agent", rulesHash: rulesH, promptHash: promptH, model, version: "1", "hedera.account": ids.spend },
+      addrs: await coin(ids.spend),
+    },
+    {
+      name: save,
+      texts: { role: "save-agent", rulesHash: rulesH, promptHash: promptH, model, version: "1", "hedera.account": ids.save },
+      addrs: await coin(ids.save),
+    },
+  ]);
+  return { ensName: user, spendEnsName: spend, saveEnsName: save, rulesHash: rulesH, promptHash: promptH, txs: [tx] };
 }
 
 // The friend's own name, so the "friend" record points at a real ENS name.
-export async function createFriendName(label: string): Promise<TxRef[]> {
-  const name = `${label}.${PARENT}`;
-  const t1 = await createSubname(PARENT, label);
-  const t2 = await writeRecords([
-    { name, texts: { role: "friend" }, addrs: [{ coinType: 60n, value: friendAddress() }] },
-  ]);
-  return [t1, t2];
+export async function createFriendName(label: string): Promise<TxRef> {
+  return writeRecords([{ name: `${label}.${PARENT}`, texts: { role: "friend" }, addrs: [{ coinType: 60n, value: friendAddress() }] }]);
 }

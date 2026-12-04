@@ -1,16 +1,17 @@
-// pnpm ens:setup -> deploy resolver, register secondthought.eth, create dhruva + shan names. Safe to re-run.
+// pnpm ens:setup -> deploy resolver, register secondthought.eth (ENSv2), create shan + dhruva names. Safe to re-run.
 // Hard cap: stops if the server account has spent more than MAX_SPEND_ETH since the first run.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { setEnv } from "../hedera/envfile.ts";
 import { randomBytes } from "node:crypto";
 import { parseEther, zeroAddress, zeroHash, type Hex } from "viem";
-import { ADDR, controllerAbi, registryAbi } from "./abi.ts";
+import { setEnv } from "../hedera/envfile.ts";
+import { ADDR, registrarAbi, usdcAbi } from "./abi.ts";
 import { account, deployResolver, env, ethBalance, etherscanAddress, publicClient, send, sendEth } from "./client.ts";
-import { PARENT, createFriendName, createUserNames, friendAddress, isTaken, nodeOf } from "./names.ts";
+import { PARENT, createFriendName, createUserNames, friendAddress, isTaken } from "./names.ts";
 
 const MAX_SPEND_ETH = 0.5;
 const server = account("SERVER").address;
 const baseFile = "server/data/ens-start-balance.json";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 mkdirSync("server/data", { recursive: true });
 if (!existsSync(baseFile)) writeFileSync(baseFile, JSON.stringify({ startBalance: await ethBalance(server) }));
@@ -31,24 +32,40 @@ if (!process.env.SEPOLIA_RESOLVER_ADDRESS) {
 } else console.log(`  already deployed: ${etherscanAddress(process.env.SEPOLIA_RESOLVER_ADDRESS)}`);
 await guard();
 
-console.log(`\n== 2. Register ${PARENT} (1 year) ==`);
+console.log(`\n== 2. Register ${PARENT} in ENSv2 (1 year, paid in free MockUSDC) ==`);
 const label = PARENT.replace(/\.eth$/, "");
-const owner = await publicClient().readContract({ address: ADDR.registry, abi: registryAbi, functionName: "owner", args: [nodeOf(PARENT)] });
-if (owner !== zeroAddress) {
-  console.log(`  already registered (registry owner ${owner})`);
+const DURATION = 31536000n;
+const available = await publicClient().readContract({ address: ADDR.ethRegistrar, abi: registrarAbi, functionName: "isAvailable", args: [label] });
+if (!available) {
+  console.log("  already registered");
 } else {
+  const price = await publicClient().readContract({ address: ADDR.ethRegistrar, abi: registrarAbi, functionName: "getRegisterPrice", args: [label, DURATION, ADDR.mockUsdc] });
+  const total = price[0] + price[1];
+  const bal = await publicClient().readContract({ address: ADDR.mockUsdc, abi: usdcAbi, functionName: "balanceOf", args: [server] });
+  if (bal < total * 2n) console.log(`  mint MockUSDC: ${(await send("SERVER", { address: ADDR.mockUsdc, abi: usdcAbi, functionName: "mint", args: [server, total * 10n] })).url}`);
+  console.log(`  approve: ${(await send("SERVER", { address: ADDR.mockUsdc, abi: usdcAbi, functionName: "approve", args: [ADDR.ethRegistrar, total * 2n] })).url}`);
   const secret = `0x${randomBytes(32).toString("hex")}` as Hex;
-  const registration = {
-    label, owner: server, duration: 31536000n, secret, resolver: env("SEPOLIA_RESOLVER_ADDRESS") as `0x${string}`,
-    data: [] as `0x${string}`[], reverseRecord: 0, referrer: zeroHash,
-  };
-  const commitment = await publicClient().readContract({ address: ADDR.controller, abi: controllerAbi, functionName: "makeCommitment", args: [registration] });
-  const c = await send("SERVER", { address: ADDR.controller, abi: controllerAbi, functionName: "commit", args: [commitment] });
-  console.log(`  commit: ${c.url}\n  waiting 70 s for the commitment age...`);
-  await new Promise((r) => setTimeout(r, 70_000));
-  const price = await publicClient().readContract({ address: ADDR.controller, abi: controllerAbi, functionName: "rentPrice", args: [label, 31536000n] });
-  const value = ((price.base + price.premium) * 110n) / 100n; // +10%, the controller refunds the rest
-  const r = await send("SERVER", { address: ADDR.controller, abi: controllerAbi, functionName: "register", args: [registration], value });
+  const resolver = env("SEPOLIA_RESOLVER_ADDRESS") as `0x${string}`;
+  const commitment = await publicClient().readContract({
+    address: ADDR.ethRegistrar, abi: registrarAbi, functionName: "makeCommitment", args: [label, server, secret, zeroAddress, resolver, DURATION, zeroHash],
+  });
+  console.log(`  commit: ${(await send("SERVER", { address: ADDR.ethRegistrar, abi: registrarAbi, functionName: "commit", args: [commitment] })).url}`);
+  console.log("  waiting 65 s for the commitment age...");
+  await sleep(65_000);
+  let r;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      r = await send("SERVER", {
+        address: ADDR.ethRegistrar, abi: registrarAbi, functionName: "register",
+        args: [label, server, secret, zeroAddress, resolver, DURATION, ADDR.mockUsdc, zeroHash],
+      });
+      break;
+    } catch (e) {
+      if (attempt >= 5) throw e;
+      console.log(`  register not ready (${(e as Error).message.split("\n")[0].slice(0, 80)}), retrying in 20 s...`);
+      await sleep(20_000);
+    }
+  }
   console.log(`  register: ${r.url}`);
 }
 await guard();
@@ -62,7 +79,7 @@ if ((await ethBalance(friend)) < 0.04) {
 
 console.log("\n== 4. shan.secondthought.eth (friend's name) ==");
 if (await isTaken(`shan.${PARENT}`)) console.log("  exists");
-else for (const t of await createFriendName("shan")) console.log(`  ${t.url}`);
+else console.log(`  ${(await createFriendName("shan")).url}`);
 await guard();
 
 console.log("\n== 5. dhruva.secondthought.eth + spend./save. subnames ==");

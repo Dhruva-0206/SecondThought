@@ -89,7 +89,41 @@ contract SecondThoughtResolver {
         }
     }
 
+    /// ENSIP-10 wildcard resolution: names under the registered parent (alice.secondthought.eth, spend.alice...)
+    /// have no registry entry. The Universal Resolver sends them here as (DNS name, calldata).
+    function resolve(bytes calldata name, bytes calldata data) external view returns (bytes memory) {
+        bytes32 node = _namehash(name);
+        bytes memory call_ = data;
+        assembly { mstore(add(call_, 36), node) } // first argument of text / addr is the node
+        (bool ok, bytes memory ret) = address(this).staticcall(call_);
+        if (!ok) {
+            assembly { revert(add(ret, 32), mload(ret)) }
+        }
+        return ret;
+    }
+
+    function _namehash(bytes memory name) internal pure returns (bytes32 node) {
+        uint256[] memory starts = new uint256[](127);
+        uint256[] memory lens = new uint256[](127);
+        uint256 n = 0;
+        uint256 i = 0;
+        while (i < name.length && uint8(name[i]) != 0) {
+            uint256 l = uint8(name[i]);
+            starts[n] = i + 1;
+            lens[n] = l;
+            n++;
+            i += l + 1;
+        }
+        for (uint256 j = n; j > 0; j--) {
+            bytes32 labelhash;
+            uint256 s = starts[j - 1];
+            uint256 l2 = lens[j - 1];
+            assembly { labelhash := keccak256(add(add(name, 32), s), l2) }
+            node = keccak256(abi.encodePacked(node, labelhash));
+        }
+    }
+
     function supportsInterface(bytes4 id) external pure returns (bool) {
-        return id == 0x01ffc9a7 || id == 0x3b3b57de || id == 0xf1cb7e06 || id == 0x59d1d43c || id == 0xac9650d8;
+        return id == 0x01ffc9a7 || id == 0x3b3b57de || id == 0xf1cb7e06 || id == 0x59d1d43c || id == 0xac9650d8 || id == 0x9061b923;
     }
 }

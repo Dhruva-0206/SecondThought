@@ -1,30 +1,31 @@
 import { parseAbi } from "viem";
 
-// Legacy ENS on Sepolia (see docs/DECISIONS.md for why).
+// ENSv2 on Sepolia (docs.ens.domains/learn/deployments, "Sepolia (ENSv2)"). The legacy v1 controller is no longer
+// authorised on the base registrar, so .eth names can only be registered here (see docs/DECISIONS.md).
 export const ADDR = {
-  registry: "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
-  nameWrapper: "0x0635513f179D50A207757E05759CbD106d7dFcE8",
-  controller: "0xfb3cE5D01e0f33f41DbB39035dB9745962F1f968",
+  ethRegistrar: "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
+  ethRegistry: "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
+  mockUsdc: "0x240b0316df57887dbbe58b586508b19e633a14aa", // free to mint, 6 decimals; the registrar takes it as payment
+  universalResolver: "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
 } as const;
 
-export const registryAbi = parseAbi([
-  "function owner(bytes32 node) view returns (address)",
-  "function resolver(bytes32 node) view returns (address)",
-]);
-
-export const nameWrapperAbi = parseAbi([
-  "error Unauthorised(bytes32 node, address addr)",
-  "function ownerOf(uint256 id) view returns (address)",
-  "function getData(uint256 id) view returns (address owner, uint32 fuses, uint64 expiry)",
-  "function setSubnodeRecord(bytes32 parentNode, string label, address owner, address resolver, uint64 ttl, uint32 fuses, uint64 expiry) returns (bytes32 node)",
-  "function setResolver(bytes32 node, address resolver)",
-  "function safeTransferFrom(address from, address to, uint256 id, uint256 amount, bytes data)",
-]);
-
-export const controllerAbi = parseAbi([
-  "function available(string label) view returns (bool)",
-  "function rentPrice(string label, uint256 duration) view returns ((uint256 base, uint256 premium))",
-  "function makeCommitment((string label, address owner, uint256 duration, bytes32 secret, address resolver, bytes[] data, uint8 reverseRecord, bytes32 referrer) registration) view returns (bytes32)",
+export const registrarAbi = parseAbi([
+  "function isAvailable(string label) view returns (bool)",
+  "function getRegisterPrice(string label, uint64 duration, address paymentToken) view returns (uint256 base, uint256 premium)",
+  "function makeCommitment(string label, address owner, bytes32 secret, address subregistry, address resolver, uint64 duration, bytes32 referrer) view returns (bytes32)",
   "function commit(bytes32 commitment)",
-  "function register((string label, address owner, uint256 duration, bytes32 secret, address resolver, bytes[] data, uint8 reverseRecord, bytes32 referrer) registration) payable",
+  "function register(string label, address owner, bytes32 secret, address subregistry, address resolver, uint64 duration, address paymentToken, bytes32 referrer) returns (uint256 tokenId)",
+]);
+
+export const usdcAbi = parseAbi([
+  "function mint(address to, uint256 amount)",
+  "function approve(address spender, uint256 amount) returns (bool)",
+  "function balanceOf(address) view returns (uint256)",
+]);
+
+// Name-level controls (owner, resolver) live on the registry, not on our resolver.
+export const registryAbi = parseAbi([
+  "function ownerOf(uint256 id) view returns (address)",
+  "function setResolver(uint256 anyId, address resolver)",
+  "function safeTransferFrom(address from, address to, uint256 id, uint256 amount, bytes data)",
 ]);
