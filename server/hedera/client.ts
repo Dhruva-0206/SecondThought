@@ -47,3 +47,11 @@ export async function balanceHbar(accountId: string): Promise<number> {
   const body = (await res.json()) as { balance: { balance: number } };
   return body.balance.balance / 1e8; // tinybars -> HBAR
 }
+
+// Client that signs and pays as one of our demo accounts (HEDERA_<ROLE>_ID / _KEY in .env).
+export function clientFor(role: string): Client {
+  return Client.forTestnet().setOperator(
+    AccountId.fromString(requireEnv(`HEDERA_${role}_ID`)),
+    ecdsaKey(requireEnv(`HEDERA_${role}_KEY`)),
+  );
+}
