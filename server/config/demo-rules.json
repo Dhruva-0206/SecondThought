@@ -1,13 +1,30 @@
 {
-  "_note": "Demo rules. TODO: read UserRules from ENS (issue #12). No secrets here.",
+  "_note": "Demo persona and rule thresholds. TODO: UserRules come from ENS (issue #12). No secrets here. This file is hashed into rulesHash.",
+  "persona": { "name": "Dhruva", "salaryInr": 60000 },
   "rules": {
     "ensName": "demo.secondthought.eth",
-    "monthlyBudget": 20000,
+    "monthlyBudget": 15000,
     "perPurchaseLimit": 1000,
-    "goalName": "Emergency fund",
-    "goalAmount": 50000,
-    "friendEnsName": "friend.secondthought.eth",
-    "rulesHash": "demo-rules-v0"
+    "goalName": "Goa trip",
+    "goalAmount": 30000,
+    "friendEnsName": "shan.secondthought.eth",
+    "rulesHash": ""
   },
-  "impulseKeywords": ["zomato", "swiggy", "sneakers", "gadget", "late-night", "flash sale", "lottery"]
+  "thresholds": {
+    "lowBudgetLeftPct": 20,
+    "lateNight": { "fromHourIst": 22, "toHourIst": 5, "minAmountInr": 500 },
+    "repeatCategoryPerWeek": 3,
+    "priceSpikePct": 20,
+    "volatilityLimit": 0.5,
+    "maxTradesPerWeek": 3
+  },
+  "impulseKeywords": ["zomato", "swiggy", "sneakers", "gadget", "late-night", "flash sale", "lottery"],
+  "impulseCategories": ["food delivery", "shopping", "gambling"],
+  "categories": {
+    "food delivery": ["zomato", "swiggy", "food delivery"],
+    "shopping": ["sneakers", "flash sale", "amazon", "myntra"],
+    "gadgets": ["gadget", "laptop", "phone", "headphones"],
+    "gambling": ["lottery", "casino", "bet"],
+    "coffee": ["coffee", "cafe", "chai"]
+  }
 }
