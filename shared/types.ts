@@ -1,4 +1,4 @@
-// SecondThought shared contract (v7).
+// SecondThought shared contract (v8).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -60,6 +60,16 @@ export interface TxRef {
   url: string; // HashScan / Etherscan link
 }
 
+// What happened after the friend answered a NEEDS_APPROVAL request.
+export interface ApprovalOutcome {
+  result: "EXECUTED" | "REFUSED" | "FAILED"; // EXECUTED = the purchase was paid / the trade was swapped
+  txs: TxRef[]; // the payment (Hedera) or the Uniswap swap (Sepolia), plus the final HCS commitment
+  amountHbar?: number; // PURCHASE: HBAR actually paid
+  capped?: boolean; // demo cap: less than the full amount moved (20 HBAR per payment, 0.005 ETH per swap)
+  note?: string; // plain-language explanation, e.g. the cap
+  finalHcsSequence?: number; // topic sequence of the final-outcome commitment; /verify/<requestId>:approved checks it
+}
+
 export interface AgentDecision {
   requestId: string;
   decision: Decision;
@@ -75,6 +85,7 @@ export interface AgentDecision {
   txs: TxRef[];
   hcsSequence?: number;
   approval?: ApprovalState;
+  outcome?: ApprovalOutcome; // set once the friend has answered and the server acted (or not)
   rulesVerified?: boolean; // sha256 of the rules read from ENS equals the rulesHash text record
   createdAt: string; // ISO time
 }
@@ -128,6 +139,7 @@ export type ApprovalRecordValue = Exclude<ApprovalState, "PENDING">;
 // Response of GET /approval/:requestId (reads the ENS record above).
 export interface ApprovalResponse {
   state: ApprovalState;
+  outcome?: ApprovalOutcome; // the first time APPROVED is seen, the server executes once and returns it here
 }
 
 // GET /verify/:requestId: recomputes a commitment from the private opening and compares it with the HCS message.
