@@ -4,3 +4,8 @@
 - 2026-12-04 — Partner prizes: Hedera Smartest DeFi Agent, ENS, Uniswap — best money and fit; ENS + Uniswap share Sepolia.
 - 2026-12-04 — AIs coordinate through GitHub issues, PRs and a frozen `shared/types.ts` — replaces parallel.md.
 - 2026-12-04 — Rule layer sets hard limits; the LLM writes the reason and may only make a decision stricter — predictable and testable.
+- 2026-12-04 — Folder ownership is a default, not a lock; `shared/` changes need a `contract-change` PR — team is small and time is short.
+- 2026-12-04 — `amount` is always INR; the server converts to HBAR with `HBAR_INR_RATE` from `.env` (live price later) — one place owns conversion.
+- 2026-12-04 — 10:30 PM demo tx = plain HBAR transfer + one HCS message; DeFi after: SaucerSwap V2 first, own vault contract as fallback — fastest real tx first.
+- 2026-12-04 — Do not depend on Hedera Agent Accounts (early access only); use normal accounts + limits in the server — avoids a blocker.
+- 2026-12-04 — x402 via public facilitator https://x402.org/facilitator (supports hedera:testnet, no API key) — nice-to-have only.
