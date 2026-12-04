@@ -8,6 +8,7 @@ import type {
   Decision,
   DecisionRequest,
   ApprovalResponse,
+  CreateUserResponse,
   LogEntry,
   UserStats,
   VerifyResponse,
@@ -96,6 +97,22 @@ const server = createServer(async (req, res) => {
       commitment: { v: 1, requestId: d.requestId, commitment: "mock", timestamp: d.createdAt },
     }));
     return res.end(JSON.stringify(entries));
+  }
+
+  if (req.method === "POST" && url.pathname === "/users") {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const name = String((JSON.parse(body) as { name?: string }).name ?? "");
+    if (!/^[a-z0-9-]{3,20}$/.test(name)) { res.statusCode = 400; return res.end(JSON.stringify({ error: "name must be a-z, 0-9, hyphen, 3-20 chars" })); }
+    const r: CreateUserResponse = {
+      ensName: `${name}.secondthought.eth`,
+      spendEnsName: `spend.${name}.secondthought.eth`,
+      saveEnsName: `save.${name}.secondthought.eth`,
+      rulesHash: "mock",
+      promptHash: "mock",
+      txs: [{ chain: "sepolia", kind: "ENS", txId: "0xmock", url: "https://sepolia.etherscan.io/tx/0xmock" }],
+    };
+    return res.end(JSON.stringify(r));
   }
 
   res.statusCode = 404;
