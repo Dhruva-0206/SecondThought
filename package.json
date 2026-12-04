@@ -15,5 +15,8 @@
     "@types/node": "^22.10.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "@hiero-ledger/sdk": "^2.91.0"
   }
 }
