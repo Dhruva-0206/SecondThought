@@ -16,3 +16,7 @@
 - 2026-12-04 — ENS role test must also prove the friend CANNOT edit any other record — proves the role is narrow.
 - 2026-12-04 — Uniswap: router contracts on Sepolia are enough; README points to exact lines — no API dependency.
 - 2026-12-04 — Demo rate HBAR_INR_RATE=100 on testnet; list under Known limits in the README — testnet HBAR has no real price.
+- 2026-12-04 — ENS: use the legacy Sepolia ENS (NameWrapper) plus our own resolver in `contracts/`, not ENSv2 EAC — ENSv2 is live on Sepolia and its PermissionedResolver can grant one exact text key (`grantSetterRoles`), but our approval keys are `secondthought.approval.<requestId>` (a new key per request), so every approval would need an extra grant tx, and a grant covers every name on that resolver instance; ENSv2 registration also needs commit-reveal in MockUSDC and per-account proxy deploys whose ABIs the docs call inconsistent. Our resolver allows the friend one prefix on one name. Legacy registration verified by read calls (secondthought available, about 0.003 ETH/year).
+- 2026-12-04 — Users get subnames under our parent (`<name>.secondthought.eth`); the app resolves rules and approvals live from ENS, no hard-coded values. rulesHash + promptHash in text records are enough for now; ENSIP-25 / ERC-8004 later.
+- 2026-12-04 — Key demo moment: the friend refuses, then FAILS to edit any other record (`pnpm ens:roletest`).
+- 2026-12-04 — Self-serve users are custodial: the server pays gas and owns the subnames, the visitor needs no wallet — listed under Known limits.
