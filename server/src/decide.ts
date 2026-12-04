@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { AgentDecision, AgentEngine, DecisionContext, DecisionRequest, TxRef } from "../../shared/types.ts";
 import { clientFor, requireEnv } from "../hedera/client.ts";
 import { makeCommitment, submitCommitment } from "../hedera/hcs.ts";
+import { swapHbarForUsdc } from "../hedera/saucerswap.ts";
 import { transferHbar } from "../hedera/transfer.ts";
 import { inrToHbar, loadRules, rulesHash, sha256 } from "./config.ts";
 import { addDecision, decisionsFor } from "./store.ts";
@@ -41,8 +42,16 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     // The operator account stands in for the merchant.
     txs.push(await transferHbar(userClient, requireEnv("HEDERA_USER_ID"), requireEnv("HEDERA_OPERATOR_ID"), amountHbar, "PAYMENT"));
   } else if (verdict.decision === "BLOCK_AND_SAVE") {
-    // TODO #5: replace this plain transfer with the SaucerSwap DeFi action.
-    txs.push(await transferHbar(userClient, requireEnv("HEDERA_USER_ID"), requireEnv("HEDERA_SAVINGS_ID"), amountHbar, "SAVINGS"));
+    // Real SaucerSwap V2 swap HBAR -> USDC into SAVINGS. The demo must never break:
+    // if the swap fails, fall back to a plain USER -> SAVINGS transfer.
+    try {
+      const swap = await swapHbarForUsdc(userClient, amountHbar);
+      console.log(`swap ok: quote ${swap.quoteUsdc} USDC, got ${swap.actualUsdc ?? "?"} USDC`);
+      txs.push(swap.tx);
+    } catch (e) {
+      console.error(`swap failed, falling back to plain transfer: ${(e as Error).message.slice(0, 300)}`);
+      txs.push(await transferHbar(userClient, requireEnv("HEDERA_USER_ID"), requireEnv("HEDERA_SAVINGS_ID"), amountHbar, "SAVINGS"));
+    }
   }
 
   const requestId = randomUUID();
