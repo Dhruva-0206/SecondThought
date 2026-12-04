@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { createTopic, makeCommitment, sha256, submitCommitment } from "./hcs.ts";
 import { setEnv } from "./envfile.ts";
 import { transferHbar } from "./transfer.ts";
+import { associateSavings } from "./associate.ts";
 import { balanceHbar, clientFor, getClient, hashscanUrl, mirrorHas } from "./client.ts";
 
 const { client, operatorId } = getClient();
