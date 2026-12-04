@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { ApprovalResponse, Decision, DecisionRequest, UserStats } from "../../shared/types.ts";
 import { decide } from "./decide.ts";
 import { placeholderEngine } from "./engine.ts";
+import { log, verify } from "./verify.ts";
 import { hbarInrRate } from "./config.ts";
 import { decisionsFor } from "./store.ts";
 
@@ -60,6 +61,11 @@ const server = createServer(async (req, res) => {
       return send(200, decisionsFor(parts[1]).map((d) => d.decision));
     }
     if (req.method === "GET" && parts[0] === "stats" && parts[1]) return send(200, stats(parts[1]));
+    if (req.method === "GET" && parts[0] === "verify" && parts[1]) {
+      const v = await verify(parts[1]);
+      return v ? send(200, v) : send(404, { error: "unknown requestId" });
+    }
+    if (req.method === "GET" && parts[0] === "log") return send(200, await log());
     return send(404, { error: "not found" });
   } catch (e) {
     console.error("request failed:", (e as Error).message);

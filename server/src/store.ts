@@ -22,3 +22,30 @@ export function addDecision(d: StoredDecision): void {
 
 export const decisionsFor = (ensName: string): StoredDecision[] =>
   load().filter((d) => d.ensName === ensName);
+
+// Openings: the private inputs of each HCS commitment (never contains the salt, item or merchant).
+// The salt lives only in .env (HEDERA_COMMIT_SALT).
+export interface StoredOpening {
+  requestId: string;
+  decision: string;
+  amountInr: number;
+  rulesHash: string;
+  promptHash: string;
+  timestamp: string;
+  topicId: string;
+  hcsSequence: number;
+  hcsUrl: string;
+}
+
+const openingsFile = new URL("openings.json", dir);
+
+function loadOpenings(): Record<string, StoredOpening> {
+  return existsSync(openingsFile) ? (JSON.parse(readFileSync(openingsFile, "utf8")) as Record<string, StoredOpening>) : {};
+}
+
+export function addOpening(o: StoredOpening): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(openingsFile, JSON.stringify({ ...loadOpenings(), [o.requestId]: o }, null, 2));
+}
+
+export const getOpening = (requestId: string): StoredOpening | undefined => loadOpenings()[requestId];
