@@ -1,0 +1,19 @@
+{
+  "name": "secondthought",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI agents that protect you from your own impulse spending and trading. ETHGlobal Agentic Markets 2026.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "mock": "tsx server/mock/index.ts",
+    "status": "bash scripts/status.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

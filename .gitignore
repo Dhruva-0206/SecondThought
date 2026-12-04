@@ -1,8 +1,11 @@
-﻿node_modules/
+node_modules/
+.env
+.env.*
+!.env.example
 .next/
 dist/
-.env
-.env.local
+out/
+.vercel/
 *.log
 .DS_Store
-.vercel/
+.claude/settings.local.json
