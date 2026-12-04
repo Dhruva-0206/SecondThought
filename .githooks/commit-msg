@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Rejects commit messages with AI tool footers. Only the AI-Assisted trailer is allowed.
+# Usage: git runs it with the message file; CI calls it per commit (scripts/check-commit-messages.sh).
+msg="$1"
+bad=$(grep -inE '^[[:space:]]*(co-authored-by[[:space:]]*:|claude-session[[:space:]]*:|(🤖[[:space:]]*)?generated with[[:space:]]+(\[?claude|\[?codex|\[?copilot|\[?cursor))' "$msg" || true)
+if [ -n "$bad" ]; then
+  echo "Commit rejected: AI tool footers are not allowed (see AGENTS.md). Use only the AI-Assisted trailer." >&2
+  echo "$bad" >&2
+  exit 1
+fi
