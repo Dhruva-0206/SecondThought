@@ -27,7 +27,8 @@
     "ens:friend": "tsx server/ens/friend.ts",
     "web:dev": "pnpm --filter web dev",
     "web:build": "pnpm --filter web build",
-    "web:e2e": "node scripts/web-e2e.mjs"
+    "web:e2e": "node scripts/web-e2e.mjs",
+    "uniswap:check": "tsx server/uniswap/check.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
