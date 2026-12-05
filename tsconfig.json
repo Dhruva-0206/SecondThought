@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["shared/**/*.ts", "server/**/*.ts", "scripts/**/*.ts"]
+  "include": ["shared/**/*.ts", "server/**/*.ts", "scripts/**/*.ts", "extension/**/*.ts"]
 }
