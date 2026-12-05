@@ -6,7 +6,8 @@ import { VoiceToggle } from "./Voice";
 import { useFeatures } from "@/lib/features";
 
 const links = [
-  { href: "/", label: "Setup" },
+  { href: "/", label: "Home" },
+  { href: "/judge", label: "Tour" },
   { href: "/shop", label: "Shop" },
   { href: "/trade", label: "Trade" },
   { href: "/friend", label: "Friend" },
@@ -29,14 +30,14 @@ export function Nav() {
           {name ?? "no account yet"}
         </Link>
       </div>
-      <nav className="mx-auto flex max-w-3xl gap-0.5 overflow-x-auto px-2 pb-2 sm:gap-1 sm:px-3">
+      <nav className="mx-auto flex max-w-3xl overflow-x-auto px-1.5 pb-2 sm:gap-1 sm:px-3">
         {shown.map((l) => {
           const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
           return (
             <Link
               key={l.href}
               href={l.href}
-              className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-medium sm:px-3 ${active ? "bg-white/10 text-white" : "text-muted hover:text-white"}`}
+              className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[13px] font-medium sm:px-3 sm:text-sm ${active ? "bg-white/10 text-white" : "text-muted hover:text-white"}`}
             >
               {l.label}
             </Link>

@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { SCORE_KEYS } from "@shared/score";
 import { readText } from "@/lib/ens";
+import { ensRecordsUrl } from "@/lib/config";
 import { useFeatures } from "@/lib/features";
 
 // The friend sees how the person is doing, read live from their ENS text records (the server writes them after decisions).
@@ -31,7 +32,7 @@ export function ScoreCard({ user }: { user: string }) {
           <div className="h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-violet-400" style={{ width: `${Math.min(100, Math.max(0, score))}%` }} /></div>
           <p className="text-xs text-muted">
             Average of the last 20 decisions: staying within the rules or keeping a blocked amount saved scores high, buying anyway scores zero.{" "}
-            <a className="underline" href={`https://sepolia.app.ens.domains/${user}`} target="_blank" rel="noreferrer">See the records ↗</a>
+            <a className="underline" href={ensRecordsUrl(user)} target="_blank" rel="noreferrer">See the records ↗</a>
             {data.updated && ` Updated ${new Date(data.updated).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.`}
           </p>
         </>

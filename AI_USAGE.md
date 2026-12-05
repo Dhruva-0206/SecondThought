@@ -15,7 +15,7 @@ We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We bui
 - We chose the product and the three sponsor tracks. We wanted to intervene at the point of purchase or trade and give avoided spending a destination.
 - We agreed on the three outcomes and the limits on each actor. Hard rules take precedence over the model, and the friend can answer approval requests for the assigned user.
 - We agreed on the shared API types before building the web app against a mock. We used GitHub issues and pull requests to coordinate changes.
-- We chose what to run on the hosted demo and checked the purchase, savings and trade flows against testnet transactions. [Demo and transaction links](README.md#try-it-and-check-the-transactions)
+- We chose what to run on the hosted demo and checked the purchase, savings and trade flows against testnet transactions. [Demo and transaction links](README.md#try-it)
 
 ## What AI tools helped with, by area
 
@@ -25,7 +25,8 @@ We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We bui
 | Decision engine | The [spending and trading rules](server/agents/rules.ts), [LLM integration](server/agents/llm.ts), and [Spend, Save and Future You prompts](server/agents/prompts/). |
 | Checkout extension and new inputs | The [Chrome extension](extension/), [voice](web/components/Voice.tsx), [cart screenshot reading](server/agents/cart.ts) and [Telegram chat](server/telegram/chat.ts), built with Claude Code in an unattended night session on 5 Dec from the [feature brief](docs/prompts/overnight-wow.md). |
 | API and Hedera | The [decision and approval handlers](server/src/), [Hedera payments, swaps, schedules and audit log](server/hedera/), [Telegram bot](server/telegram/), and [deployment setup](docs/DEPLOY.md). |
-| Web and ENS | The [Setup, Shop, Trade, Friend and History pages](web/app/), [ENS record handling](server/ens/), and [ENS permission checks](server/ens/roletest.ts). |
+| Web and ENS | The [Home, judge tour, Shop, Trade, Friend and History pages](web/app/), [ENS record handling](server/ens/), and [ENS permission checks](server/ens/roletest.ts). |
+| Judge tour, landing page and submission pack | The [judge tour](web/app/judge/), landing story, README, art and submission texts, written by Claude Code in an unattended night session on 6 Dec from the [freeze brief](docs/prompts/overnight-sell.md). |
 | Market data and trade execution | The [Uniswap mainnet pool reads](server/uniswap/market.ts) and [Sepolia swap code](server/uniswap/swap.ts). |
 | Submission | The [README](README.md), its diagrams and transaction references, this disclosure, and the [Uniswap feedback](FEEDBACK.md). |
 
@@ -33,7 +34,7 @@ We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We bui
 
 - The CI workflow checks TypeScript, runs the unit and API contract tests, and builds the web app. The API contract test checks the response shapes the frontend uses. [CI workflow](.github/workflows/ci.yml) · [Contract test](scripts/contract-test.ts)
 - The ENS role test checks that the friend can write an approval and that attempted writes outside that role are rejected. [ENS role test](server/ens/roletest.ts)
-- The hosted demo history provides examples of an HBAR payment, a blocked purchase followed by a SaucerSwap transaction and HCS commitment, and a Uniswap swap on Sepolia. [Transaction evidence](README.md#try-it-and-check-the-transactions)
+- The hosted demo history provides examples of an HBAR payment, a blocked purchase followed by a SaucerSwap transaction and HCS commitment, and a Uniswap swap on Sepolia. [Transaction evidence](README.md#try-it)
 
 ## Our rules
 

@@ -1,35 +1,36 @@
-# Overnight report (Sat 5 to Sun 6 Dec)
+# Overnight report (Sun 6 Dec, freeze night)
 
-Unattended run, from about 11 PM IST. PRs #55 to #61 plus the final docs PR, each merged on green CI and deployed (Railway + Vercel).
+## Done (branch shantanu/sell-judge)
+- **Demo fixed:** the demo account's weekly and monthly counts start clean for every visitor. Friend answers no longer time out (client waits 90 s). The score write on the demo account waits 60 s, so it no longer holds up the tour's swap.
+- **Landing** tells the 1 AM story; **/judge** is the 5-step tour with proof links and prize cards.
+- **Bug found and fixed:** every "on ENS" link opened the ENS manager app, which says our name "doesn't exist". They now open `/ens`, which reads the records live.
+- README top, GIF, submission text, logo, cover, 4 screenshots, video script, judge Q&A.
 
-| # | Feature | State | Flag (live) | Live test on production | PR |
-|---|---|---|---|---|---|
-| 1 | Chrome extension at checkout + demo page | Done | `FEATURE_EXTENSION` on | Demo page at 390 px: blocked 7.0 s, allowed 4.9 s, friend approval. Amazon.in and Flipkart public product pages: intercepted and price read (locally, API stubbed) | #55 |
-| 2 | Voice: spoken Future You, mic button | Done | `FEATURE_VOICE` on | Fake microphone: question to spoken answer 7.4 s | #56 |
-| 3 | Cart screenshot | Done | `FEATURE_SCREENSHOT` on | Drawn cart: read ₹836 in 1.9 s, decision 7.4 s | #57 |
-| 4 | Savings earn yield | **Skipped** | none | Bonzo testnet: one pool paused, the other never used (0% rate). See WIN-PLAN | #58 |
-| 5 | Telegram chat agent | Done, one gap | `FEATURE_TELEGRAM_CHAT` on | Handler run locally with real testnet decision and real Bot API replies; hosted bot is polling. **No question typed by a person yet** | #59 |
-| 6 | SecondThought Wrapped | Done | `FEATURE_WRAPPED` on | PNG downloaded at 390 px | #60 |
-| 7 | Discipline score on ENS | Done | `FEATURE_SCORE` on | Purchase to new score on the Friend page in about 20 s | #61 |
+## Live checks (production, 390 px)
+| Flow | Result |
+|---|---|
+| Tour, fresh browser, 3 runs in a row | 3 of 3 pass; 56, 75, 57 s. Passed again after the last deploy (67 s) |
+| Trade, shop, laptop approval, proof hash | pass |
+| Extension on the demo checkout: blocked, allowed, approval | pass |
+| Voice (fake microphone), cart screenshot, Wrapped, score on ENS | pass |
+| Telegram message and tap, extension on a real shop with the live API, AirPods | NOT TESTED (need a human) |
 
-Turn any feature off: Railway variable `FEATURE_<NAME>=0` (the API redeploys; web and extension follow).
+98 unit tests, contract test, typecheck and web build pass. No rollback needed.
 
-## Test results
-- `pnpm typecheck`, web typecheck and 97 unit tests pass; CI (also contract test and web build) green on every merged PR.
-- Original flows re-run on production with all flags on (390 px): calm-market trade with real swap 17.6 s, blocked purchase 7.0 s, cooling-off start 2.4 s, laptop approval to paid 15.9 s, proof hash matches, History verify matches, no horizontal overflow. Friend approval with a real wallet or a Telegram tap was not tried.
-- Contract is now v14 (feature flags, `CartReading`). Team has **not** been messaged: please tell Dhruva and Tanishqa.
-- Fixed on the way: a count or model number ("2 pizzas", "iPhone 15") is no longer taken as a price; Wrapped does not count a purchase bought anyway; one retry for Telegram network errors.
+## Changed on the hosts
+- Railway: `HBAR_INR_RATE` 100 → 1000, `DECIDE_PER_IP_PER_HOUR` 60 (was default 20; judges share venue Wi-Fi), `DECIDE_PER_DAY` 1000 (was 300).
+- Moved 15 testnet HBAR from the operator to the Save agent (it pays the HCS fees).
+- Rollback points from before tonight: Railway deployment `31a1c1b9`, Vercel `secondthought-5uev7rtrt`.
 
-## Open risks (read before recording)
-1. **Coffee is blocked on the demo account** (repeat-category rule: 3 coffees a week). Use a new name from Setup, or the extension demo's notebook, for an "allowed" shot. I did not wipe history.
-2. **Message @SecondThought_bot once yourself** ("should I buy pizza for ₹600?"). My tests also sent a few messages and approval requests to your Telegram.
-3. Voice was not tried on a real phone or AirPods. iPhone needs one tap before it will speak; try it.
-4. Anyone who finds the bot or installs the extension spends the shared testnet wallets (limits: 20/IP/hour, 300/day). Balances at midnight: operator 545 HBAR, server 2.48 Sepolia ETH, friend 0.05 ETH.
-5. A trade or ENS action right after a decision can wait about 15 s for the score write. Trade and approve were slower in tonight's single run (17.6 s, 15.9 s vs 10.0 s, 6.9 s before); Sepolia block time alone can explain that, not measured further.
-6. Railway sometimes logs `telegram: fetch failed` (seen before tonight too).
-7. Amazon/Flipkart/Zomato checkout pages behind a login are untested with the extension.
+## Open risks
+- **The headline number is ₹66,000, not ₹74,000:** that is what the Future You math gives for the demo persona (age 21). ₹74,000 would need age 20.
+- **"60 seconds" is tight:** a tour takes 55 to 80 s, mostly Sepolia blocks. Steps can be tapped without waiting for the previous one.
+- **Real-market trade:** blocked only while ETH volatility is above 50% (about 220% tonight). If the market calms, step 5 shows "Allowed" for both.
+- **Funds:** about 600 testnet HBAR, estimated at 200+ tours. Top up from the Hedera faucet if traffic is heavy.
+- Every tour's laptop step sends the friend a Telegram message. Mute the chat during judging if that bothers you.
+- Your `pnpm web:dev` on port 3000 (running since 5 Dec) had its build folder overwritten once tonight: restart it.
+- A stash on this machine holds an old index and 4 re-rendered screenshots from `shantanu/wow-voice` (`git stash list`).
 
-## Still for humans
-Record the video (`docs/VIDEO-SCRIPT.md`), submit the Uniswap feedback form, paste `docs/SUBMISSION.md` into ETHGlobal. Deadline: Sun 6 Dec, 6 PM IST.
-
-Local leftovers: git worktree `Desktop/HACKATHON/st-deploy` (has a copy of `.env`; remove with `git worktree remove ../st-deploy --force`).
+## Left for you
+1. Record the video (`docs/VIDEO-SCRIPT.md`); rehearse the Amazon shot and the Telegram tap.
+2. Submit the Uniswap feedback form, then the ETHGlobal form (`docs/SUBMISSION.md`).
