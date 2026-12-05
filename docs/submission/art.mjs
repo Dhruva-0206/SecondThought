@@ -9,7 +9,8 @@ const cover = `<body style="margin:0;width:1280px;height:720px;background:#0a0e1
 <div style="display:flex;align-items:center;gap:24px;font-size:56px;font-weight:800">
   <div style="width:88px;height:88px;border-radius:20px;overflow:hidden">${mark("#34d399", "#0a0e16")}</div>Second<span style="color:#34d399;margin-left:-24px">Thought</span></div>
 <div style="font-size:132px;font-weight:900;line-height:1.08;margin-top:44px;letter-spacing:-3px">₹800 now =<br><span style="color:#34d399">₹66,000 at 60</span></div>
-<div style="font-size:52px;font-weight:700;margin-top:44px">It protects you from <span style="color:#fbbf24">yourself.</span></div>
+<div style="font-size:40px;font-weight:600;margin-top:40px;color:#8b97ad">Every agent protects you from your agent.</div>
+<div style="font-size:50px;font-weight:800;margin-top:6px">SecondThought protects you from <span style="color:#fbbf24">yourself.</span></div>
 </body>`;
 
 const browser = await chromium.launch({ executablePath: CHROME });
