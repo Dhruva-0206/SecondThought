@@ -4,6 +4,7 @@
 import type { CoolOff, TxRef } from "../../shared/types.ts";
 import { MAX_HBAR, requireEnv } from "../hedera/client.ts";
 import { makeCommitment, submitCommitment } from "../hedera/hcs.ts";
+import { ensureUserFunds } from "../hedera/funds.ts";
 import { deleteSchedule, schedulePayment, scheduleState, scheduleUrl } from "../hedera/schedule.ts";
 import { HttpError } from "../ens/users.ts";
 import { promptHash } from "../agents/index.ts";
@@ -55,6 +56,7 @@ export function startCoolOff(requestId: string): Promise<CoolOff> {
 
     const full = inrToHbar(d.amountInr);
     const amountHbar = Math.min(full, MAX_HBAR); // keep the 20 HBAR demo cap
+    await ensureUserFunds(); // the schedule pays from USER later, so fund it now
     const executesAt = new Date(Date.now() + cooloffSeconds() * 1000);
     const { scheduleId, tx } = await schedulePayment(
       clients().userClient, requireEnv("HEDERA_USER_ID"), requireEnv("HEDERA_OPERATOR_ID"), amountHbar, executesAt,
