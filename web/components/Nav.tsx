@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUser } from "./Providers";
+import { VoiceToggle } from "./Voice";
 
 const links = [
   { href: "/", label: "Setup" },
@@ -20,6 +21,7 @@ export function Nav() {
         <Link href="/" className="text-base font-bold tracking-tight">
           Second<span className="text-emerald-400">Thought</span>
         </Link>
+        <span className="ml-auto"><VoiceToggle /></span>
         <Link href="/" title="Change account" className="max-w-[55%] truncate rounded-full border border-line px-3 py-1 text-xs text-muted hover:text-white">
           {name ?? "no account yet"}
         </Link>

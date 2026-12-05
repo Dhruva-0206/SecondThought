@@ -10,6 +10,7 @@ import { NextStep } from "./NextStep";
 import { CoolOffPanel } from "./CoolOff";
 import { useUser } from "./Providers";
 import { ProofPanel } from "./ProofPanel";
+import { SpeakDecision } from "./Voice";
 
 export const verdictStyle: Record<Decision, { label: string; cls: string }> = {
   ALLOW: { label: "Allowed", cls: "border-emerald-500/50 bg-emerald-500/10 text-emerald-300" },
@@ -128,6 +129,7 @@ export function DecisionView({ d }: { d: AgentDecision }) {
   return (
     <div ref={ref} className="scroll-mt-28 space-y-4">
       <Bubbles d={d} />
+      <SpeakDecision d={d} />
       <div className="card space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
