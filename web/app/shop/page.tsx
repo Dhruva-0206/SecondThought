@@ -9,6 +9,7 @@ import { Thinking } from "@/components/Thinking";
 import { ErrorCard } from "@/components/ErrorCard";
 import { RulesBar } from "@/components/RulesBar";
 import { AskByVoice } from "@/components/Voice";
+import { CartUpload } from "@/components/CartUpload";
 
 const items = [
   { name: "Coffee", price: 250, merchant: "Corner Cafe", icon: "☕" },
@@ -47,6 +48,7 @@ function Shop({ name }: { name: string }) {
       </div>
       <RulesBar name={name} refresh={result?.requestId} />
       <AskByVoice busy={busy !== null} onAsk={(item, price) => buy({ name: item, price, merchant: "Asked by voice", icon: "🎤" })} />
+      <CartUpload busy={busy !== null} onAsk={(item, price, merchant) => buy({ name: item, price, merchant, icon: "🧾" })} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {items.map((it) => (
           <div key={it.name} className="card flex flex-col justify-between gap-3">
