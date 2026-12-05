@@ -6,8 +6,11 @@ import { friendAnswer } from "../ens/friend.ts";
 import { resolveApproval } from "../src/approval.ts";
 import { decisionById } from "../src/store.ts";
 import { approvalButtons, friendChatId, learnFriendChatId, parseCallback, resultText, tg, token } from "./client.ts";
+import { HELP } from "./chat.ts";
+import { telegramChat } from "./live-chat.ts";
+import { featureOn } from "../src/features.ts";
 
-interface Chat { id: number }
+interface Chat { id: number; type?: string }
 interface Message { message_id: number; chat: Chat; text?: string }
 interface CallbackQuery { id: string; data?: string; message?: Message }
 interface Update { update_id: number; message?: Message; callback_query?: CallbackQuery }
@@ -27,6 +30,7 @@ async function onStart(m: Message): Promise<void> {
   } else {
     text = "This bot already has a friend linked, so it will not send you approvals.";
   }
+  if (featureOn("telegramChat")) text += `\n\n${HELP}`;
   await tg("sendMessage", { chat_id: m.chat.id, text });
 }
 
@@ -59,6 +63,9 @@ async function onTap(cb: CallbackQuery): Promise<void> {
     const tx = await friendAnswer(d.ensName, requestId, value);
     const r = await resolveApproval(requestId, value);
     await edit(resultText(value, tx.url, r?.outcome));
+    // Someone who asked from another chat hears the answer too.
+    if (d.askedBy && d.askedBy !== String(msg.chat.id))
+      await tg("sendMessage", { chat_id: d.askedBy, text: `Your friend answered about ${d.decision.item ?? "your purchase"}.\n${resultText(value, tx.url, r?.outcome)}` }).catch(() => undefined);
   } catch (e) {
     console.error(`telegram answer failed: ${firstLine(e)}`);
     await edit(`⚠ Could not save your answer: ${firstLine(e)}\nTry again.`, true).catch(() => undefined);
@@ -70,6 +77,8 @@ async function onTap(cb: CallbackQuery): Promise<void> {
 async function handle(u: Update): Promise<void> {
   if (u.message?.text?.startsWith("/start")) return onStart(u.message);
   if (u.callback_query) return onTap(u.callback_query);
+  const m = u.message;
+  if (m?.text && !m.text.startsWith("/") && m.chat.type === "private" && featureOn("telegramChat")) return telegramChat(m.chat.id, m.text);
 }
 
 // Starts the polling loop if TELEGRAM_BOT_TOKEN is set. Never throws: the API keeps working without Telegram.
