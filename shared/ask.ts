@@ -14,9 +14,11 @@ export function parseAsk(text: string): Ask {
   // The price is the number marked as money or introduced by "for/at/costs"; else the last number ("iPhone 15 for 70000").
   const found = [...clean.matchAll(NUMBER)].map((m) => ({
     m,
-    marked: !!(m[1] || m[4]) || /(?:\bfor|\bat|\bworth|\bcosts?|\bcosting|\bprice(?: is| of)?|\bof)\s*$/i.test(clean.slice(0, m.index)),
+    marked: !!(m[1] || m[3] || m[4]) || /(?:\bfor|\bat|\bworth|\bcosts?|\bcosting|\bprice(?: is| of)?|\bof)\s*$/i.test(clean.slice(0, m.index)),
   }));
-  const hit = found.filter((f) => f.marked).at(-1) ?? found.at(-1);
+  // A bare number is only a price at the very end and from ₹50: "buy 2 pizzas" and "buy an iPhone 15" name no price.
+  const bare = found.filter((f) => Number(f.m[2]) >= 50 && /^[\s?!.]*$/.test(clean.slice(f.m.index! + f.m[0].length))).at(-1);
+  const hit = found.filter((f) => f.marked).at(-1) ?? bare;
   let amount: number | undefined;
   let rest = clean;
   if (hit) {
