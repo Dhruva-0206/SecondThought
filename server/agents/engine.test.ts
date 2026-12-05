@@ -131,3 +131,12 @@ describe("Future You (third agent)", () => {
     expect(r.futureYouSays).toBe("Coffee now, ₹21,000 less for me at 60.");
   });
 });
+
+describe("llm parse: futureYouSays", () => {
+  const base = { spendAgentSays: "a", saveAgentSays: "b", finalReason: "c", suggested: "ALLOW" };
+  it("keeps a short line and drops a bad one without failing the reply", () => {
+    expect(parseLlmJson(JSON.stringify({ ...base, futureYouSays: " That ₹800 is ₹66,000 to me at 60. " }))?.futureYouSays).toBe("That ₹800 is ₹66,000 to me at 60.");
+    expect(parseLlmJson(JSON.stringify({ ...base, futureYouSays: 42 }))).toEqual(base);
+    expect(parseLlmJson(JSON.stringify(base))).toEqual(base);
+  });
+});

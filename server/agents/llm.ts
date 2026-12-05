@@ -10,8 +10,9 @@ export const LLM_TIMEOUT_MS = 8000;
 const prompt = (name: string) => readFileSync(new URL(`./prompts/${name}.md`, import.meta.url), "utf8");
 export const SPEND_PROMPT = prompt("spend");
 export const SAVE_PROMPT = prompt("save");
-// promptHash = sha256(spend.md + save.md). Goes into the HCS commitment and the ENS record.
-export const promptHash = (): string => createHash("sha256").update(SPEND_PROMPT + SAVE_PROMPT).digest("hex");
+export const FUTURE_PROMPT = prompt("future");
+// promptHash = sha256(spend.md + save.md + future.md). Goes into the HCS commitment and the ENS record.
+export const promptHash = (): string => createHash("sha256").update(SPEND_PROMPT + SAVE_PROMPT + FUTURE_PROMPT).digest("hex");
 
 export interface LlmOutput {
   spendAgentSays: string;
@@ -42,6 +43,8 @@ export function parseLlmJson(text: string): LlmOutput | undefined {
       spendAgentSays: o.spendAgentSays.trim(),
       saveAgentSays: o.saveAgentSays.trim(),
       finalReason: o.finalReason.trim(),
+      // Optional: a bad or missing line just means the engine uses the template.
+      ...(typeof o.futureYouSays === "string" && o.futureYouSays.trim() && o.futureYouSays.length <= 160 ? { futureYouSays: o.futureYouSays.trim() } : {}),
       // NEEDS_APPROVAL is not a valid suggestion; treat it as "no escalation".
       suggested: o.suggested === "BLOCK_AND_SAVE" ? "BLOCK_AND_SAVE" : "ALLOW",
     };
@@ -58,7 +61,7 @@ export function provider(env = process.env): Provider | undefined {
 }
 
 const DEFAULT_MODEL: Record<Provider, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-4o-mini" };
-const system = () => `${SPEND_PROMPT}\n\n${SAVE_PROMPT}`;
+const system = () => `${SPEND_PROMPT}\n\n${SAVE_PROMPT}\n\n${FUTURE_PROMPT}`;
 
 async function post(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
   const res = await fetch(url, {
