@@ -9,6 +9,7 @@ import { ApprovalLine, Bubbles, VerdictBadge, RulesBadge, useApproval } from "@/
 import { TxChip, chipsFor } from "@/components/TxChip";
 import { useFriendName } from "@/components/useFriendName";
 import { ErrorCard } from "@/components/ErrorCard";
+import { CoolOffPanel } from "@/components/CoolOff";
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -70,6 +71,7 @@ function Item({ d }: { d: AgentDecision }) {
           {[d.amountHbar !== undefined ? `${d.amountHbar} HBAR` : "", d.usdcOut !== undefined ? `${d.usdcOut} USDC saved` : ""].filter(Boolean).join(" · ")}
         </div>
         {approval && <ApprovalLine state={approval} outcome={outcome} friend={friend} />}
+        <CoolOffPanel d={d} />
         <Bubbles d={d} />
         <div className="flex flex-wrap gap-2">{chipsFor(d)}</div>
         <div className="flex flex-wrap items-center justify-between gap-2">
