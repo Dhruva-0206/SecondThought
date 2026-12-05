@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { wrappedOf, type Wrapped } from "@shared/wrapped";
 import { api } from "@/lib/api";
-import { HCS_TOPIC_ID, hcsTopicUrl } from "@/lib/config";
+import { HCS_TOPIC_ID, hcsTopicUrl, ensRecordsUrl } from "@/lib/config";
 import { useFeatures } from "@/lib/features";
 import { inr } from "@/lib/format";
 import { NeedAccount } from "@/components/NeedAccount";
@@ -82,7 +82,7 @@ function Card({ name }: { name: string }) {
       <div className="card flex flex-wrap gap-2">
         {w.best?.hcsUrl && <TxChip href={w.best.hcsUrl} label="Best save · HCS proof" tone="sky" />}
         <TxChip href={hcsTopicUrl} label="All decisions · HCS topic" tone="sky" />
-        <TxChip href={`https://sepolia.app.ens.domains/${name}`} label="ENS name" tone="sky" />
+        <TxChip href={ensRecordsUrl(name)} label="ENS records" tone="sky" />
       </div>
     </div>
   );

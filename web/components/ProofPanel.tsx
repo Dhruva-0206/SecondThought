@@ -2,13 +2,13 @@
 import { useState } from "react";
 import type { AgentDecision, VerifyResponse } from "@shared/types";
 import { api } from "@/lib/api";
-import { API, hcsTopicUrl } from "@/lib/config";
+import { API, ensRecordsUrl, hcsTopicUrl } from "@/lib/config";
 import { TxChip } from "./TxChip";
 
 // One tap for a judge: every on-chain trace of this decision, plus a live re-check of the HCS commitment.
 export function ProofPanel({ d, user }: { d: AgentDecision; user: string }) {
   const [v, setV] = useState<VerifyResponse | "error" | null>(null);
-  const ens = `https://sepolia.app.ens.domains/${user}`;
+  const ens = ensRecordsUrl(user);
   const moves = [...d.txs, ...(d.outcome?.txs ?? []), ...(d.cooloff?.txs ?? [])].filter((t) => t.kind !== "HCS");
   return (
     <details className="rounded-xl border border-line p-3 text-sm">

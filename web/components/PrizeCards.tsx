@@ -1,4 +1,4 @@
-import { DEMO_USER, RESOLVER, hcsTopicUrl } from "@/lib/config";
+import { DEMO_USER, RESOLVER, ensRecordsUrl, hcsTopicUrl } from "@/lib/config";
 
 const code = (path: string) => `https://github.com/Dhruva-0206/SecondThought/blob/main/${path}`;
 
@@ -19,7 +19,7 @@ const prizes = [
     track: "Best Integration of AI Agents with ENSv2",
     used: "Every user and both agents are ENS names. Rules, rules hash, prompt hash and score are text records. Our resolver lets the friend write approval records and nothing else.",
     proofs: [
-      [`${DEMO_USER} on ENS`, `https://sepolia.app.ens.domains/${DEMO_USER}`],
+      [`${DEMO_USER} · live ENS records`, ensRecordsUrl(DEMO_USER)],
       ["Our resolver · Etherscan", `https://sepolia.etherscan.io/address/${RESOLVER}`],
     ],
     paths: ["contracts/SecondThoughtResolver.sol", "server/ens/read.ts", "server/ens/roletest.ts"],

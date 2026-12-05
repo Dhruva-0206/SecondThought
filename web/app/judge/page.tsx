@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import type { AgentDecision, ApprovalOutcome, TxRef } from "@shared/types";
 import { api } from "@/lib/api";
-import { DEMO_USER, TAGLINE } from "@/lib/config";
+import { DEMO_USER, TAGLINE, ensRecordsUrl } from "@/lib/config";
 import { inr, rememberPurchase } from "@/lib/format";
 import { chipsFor, TxChip } from "@/components/TxChip";
 import { ApprovalLine, VerdictBadge } from "@/components/DecisionView";
@@ -110,7 +110,7 @@ function Friend() {
           <ApprovalLine state="APPROVED" outcome={answer.outcome} friend="the demo friend" />
           <div className="flex flex-wrap gap-2">
             {answer.tx && <TxChip href={answer.tx.url} tone="emerald" label="Friend's ENS record · Etherscan" />}
-            <TxChip href={`https://sepolia.app.ens.domains/${DEMO_USER}`} label={`${DEMO_USER} on ENS`} />
+            <TxChip href={ensRecordsUrl(DEMO_USER)} label={`${DEMO_USER} · live ENS records`} />
           </div>
         </>
       )}
