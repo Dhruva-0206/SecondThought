@@ -42,7 +42,7 @@ export async function deleteSchedule(userClient: Client, scheduleId: string): Pr
 // State from the mirror node. "EXECUTED" carries the payment transaction and whether it succeeded.
 export async function scheduleState(
   scheduleId: string,
-): Promise<{ state: "WAITING" | "CANCELLED" } | { state: "EXECUTED"; ok: boolean; result: string; tx?: TxRef } | undefined> {
+): Promise<{ state: "WAITING" } | { state: "CANCELLED" } | { state: "EXECUTED"; ok: boolean; result: string; tx?: TxRef } | undefined> {
   const res = await fetch(`${MIRROR}/schedules/${scheduleId}`);
   if (!res.ok) return undefined; // not on the mirror node yet
   const s = (await res.json()) as { deleted: boolean; executed_timestamp: string | null };

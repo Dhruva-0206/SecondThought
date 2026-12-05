@@ -11,6 +11,7 @@ import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
 import { HttpError, createUser } from "../ens/users.ts";
 import { startTelegramBot } from "../telegram/bot.ts";
+import { cancelCoolOff, refreshCoolOff, refreshDueCoolOffs, startCoolOff } from "./cooloff.ts";
 
 if (typeof process.loadEnvFile === "function") {
   try { process.loadEnvFile(".env"); } catch { /* .env is optional here; hedera/client.ts reports missing vars */ }
@@ -69,6 +70,15 @@ const server = createServer(async (req, res) => {
       const body: ApprovalResponse | undefined = await resolveApproval(parts[1]);
       return body ? send(200, body) : send(404, { error: "unknown requestId" });
     }
+    // Cooling-off: POST /cooloff/:id starts the scheduled payment, POST /cooloff/:id/cancel deletes it, GET refreshes its state.
+    if (parts[0] === "cooloff" && parts[1]) {
+      if (req.method === "POST" && parts.length === 2) return send(200, await startCoolOff(parts[1]));
+      if (req.method === "POST" && parts[2] === "cancel") return send(200, await cancelCoolOff(parts[1]));
+      if (req.method === "GET" && parts.length === 2) {
+        const c = await refreshCoolOff(parts[1]);
+        return c ? send(200, c) : send(404, { error: "No cooling-off for this purchase." });
+      }
+    }
     if (req.method === "GET" && parts[0] === "market" && parts[1]) {
       const m = await getMarket(parts[1], { demo: url.searchParams.get("demo") === "1" });
       return m ? send(200, m) : send(404, { error: `no market signal for ${parts[1]}` });
@@ -83,6 +93,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "GET" && parts[0] === "history" && parts[1]) {
       await resolveAllFor(parts[1]).catch(() => undefined); // never show a stale PENDING after the friend answered
+      await refreshDueCoolOffs(parts[1]).catch(() => undefined);
       return send(200, decisionsFor(parts[1]).map((d) => d.decision));
     }
     if (req.method === "GET" && parts[0] === "stats" && parts[1]) return send(200, stats(parts[1]));
