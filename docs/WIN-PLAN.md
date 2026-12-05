@@ -58,3 +58,16 @@ Read: CaaS (World Agent Kit 3rd), Aegis (Ledger 2nd), StableSettle (ENS winner),
 | Clear README that maps each partner to files | Yes. |
 
 Built from this list: the MCP endpoint (45 min). Next if time: an on-chain spend cap contract on Sepolia (several hours).
+
+## Savings yield on Hedera: checked on 5 Dec 2026, skipped
+
+Goal: lend the saved USDC (token 0.0.5449 in SAVINGS) on Hedera testnet and show it growing. Checked Bonzo Lend (Aave v2 style) with read calls and `eth_call` simulations through testnet.hashio.io; nothing was sent.
+
+| Bonzo testnet pool | State | Result for us |
+|---|---|---|
+| `0x7710a96b01e02eD00768C3b39BfA7B4f1c128c62` (in `bonzo-contracts.json` of Bonzo's agent plugin; has real USDC debt) | `paused() = true` | A deposit simulation reverts with Aave error 64 (pool paused) |
+| `0xf67DBe9bD1B331cA379c44b5562EAa1CE831EbC2` (on the docs "Lend Contracts" page) | Not paused, but the USDC reserve has never been used: 0 supplied, 0 borrowed, 0% supply rate, index 1.0 | A deposit would only need an allowance, but it would earn nothing |
+
+Bonzo Lend was reported paused after a $9M oracle exploit on mainnet in July 2026. No pool can show real growth, and creating our own borrower to manufacture interest would be a fake result, so the feature is not built. Our USDC stays in the SAVINGS account.
+
+To revisit: when the first pool is unpaused (or the second gets borrowers), approve USDC from SAVINGS and call `LendingPool.deposit(USDC, amount, SAVINGS, 0)`; the aToken balance then shows the growth.
