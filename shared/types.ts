@@ -1,4 +1,4 @@
-// SecondThought shared contract (v8).
+// SecondThought shared contract (v9).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
