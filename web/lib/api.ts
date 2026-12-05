@@ -10,7 +10,8 @@ import type {
 } from "@shared/types";
 import { API } from "./config";
 
-const TIMEOUT_MS = 25_000;
+// Measured on the real server: TRADE /decide (LLM + Sepolia swap + HCS) took 22.8 s; slowest + 15 s.
+const TIMEOUT_MS = 38_000;
 
 // Every message here is shown to users as-is: no URLs, no stack traces.
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
