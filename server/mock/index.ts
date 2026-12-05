@@ -2,6 +2,7 @@
 // Run: pnpm mock  (port 8787)
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { futureTemplate, futureValue } from "../agents/future.ts";
 import type {
   AgentDecision,
   ApprovalState,
@@ -39,6 +40,8 @@ function decide(req: DecisionRequest): AgentDecision {
         : decision === "BLOCK_AND_SAVE"
           ? "Looks impulsive. Blocked, and the amount moved to your goal."
           : "Above your limit. Sent to your friend for approval.",
+    futureValue: futureValue(req.amount, 21),
+    futureYouSays: futureTemplate(req.amount, futureValue(req.amount, 21)),
     amountInr: req.amount,
     item: req.item,
     amountHbar: Math.round((req.amount / HBAR_INR_RATE) * 100) / 100,

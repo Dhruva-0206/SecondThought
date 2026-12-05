@@ -4,12 +4,13 @@ import type { Flag } from "./rules.ts";
 
 export interface Facts {
   request: Pick<DecisionRequest, "kind" | "amount" | "item" | "merchant" | "tokenIn" | "tokenOut">;
-  persona: { name: string; salaryInr: number };
+  persona: { name: string; salaryInr: number; age: number };
   limits: { perPurchaseLimitInr: number; monthlyBudgetInr: number; goalName: string; goalAmountInr: number; friend: string };
   budgetLeftInr: number;
   goalProgressInr: number;
   flags: Flag[];
   baseline: Decision;
+  futureValueInr: number; // the amount grown at 12% a year until the user is 60 (Future You quotes it)
   // TRADE only: real Uniswap v3 pool data (mainnet). Use these numbers in the debate.
   market?: { token: string; priceChangePct2h: number; volatilityAnnualised?: number; windowHours: number };
 }
