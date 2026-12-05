@@ -6,6 +6,8 @@ Two AI agents, a Spend agent and a Save agent, check each purchase and each toke
 
 Built for ETHGlobal Agentic Markets 2026 (From Scratch track).
 
+**Live demo: https://secondthought-lemon.vercel.app** (tap "Try it now with the demo account"). API: https://api-production-fcf5f59c.up.railway.app/health. Testnets only: Hedera testnet and Sepolia. How it is deployed: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 > Work in progress. Full plan: [`docs/SPEC.md`](docs/SPEC.md).
 
 ## Sections to complete before submission
