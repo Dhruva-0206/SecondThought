@@ -21,7 +21,7 @@ Updated: Sat 5 Dec 2026, IST
 - Cooling-off: on a blocked purchase, "Buy anyway after cooling-off" creates a Hedera scheduled payment (wait_for_expiry, COOLOFF_SECONDS, default 86400, demo 120). Countdown, HashScan link, "Cancel, I changed my mind" (ScheduleDelete). Start/cancel logged on HCS. The saved USDC stays locked; buying anyway pays from the wallet.
 
 ## Open / next
-- Deploy ready, not deployed: API on Railway (Dockerfile, railway.json, /health, volume at DATA_DIR=/data), web on Vercel (web/vercel.json). Steps and env vars: docs/DEPLOY.md. /decide rate limits: DECIDE_PER_IP_PER_HOUR, DECIDE_PER_DAY.
+- Deployed: web https://secondthought-lemon.vercel.app (Vercel, root web/), API https://api-production-fcf5f59c.up.railway.app (Railway, Dockerfile, volume /data, COOLOFF_SECONDS=120). The Telegram bot runs there: start a local server with TELEGRAM_BOT_TOKEN empty. Steps: docs/DEPLOY.md.
 - README sections, AI_USAGE (#21), demo video.
 
 ## Key facts for all AIs
