@@ -1,20 +1,18 @@
 // Telegram Bot API over plain fetch (no SDK). The friend gets one message per NEEDS_APPROVAL with Approve / Refuse buttons.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import type { AgentDecision, ApprovalOutcome, ApprovalRecordValue } from "../../shared/types.ts";
-import { decisionById, patchDecision } from "../src/store.ts";
+import { dataFile, decisionById, patchDecision } from "../src/store.ts";
 
 export const token = (): string => process.env.TELEGRAM_BOT_TOKEN ?? "";
 
-// The friend's chat id: from .env, else learned by /start and kept in server/data/ (git-ignored).
-const file = new URL("../data/telegram.json", import.meta.url);
+// The friend's chat id: from .env, else learned by /start and kept in DATA_DIR (default server/data/, git-ignored).
+const file = () => dataFile("telegram.json");
 export function friendChatId(): string {
   if (process.env.TELEGRAM_FRIEND_CHAT_ID) return process.env.TELEGRAM_FRIEND_CHAT_ID;
-  try { return String((JSON.parse(readFileSync(file, "utf8")) as { chatId?: string | number }).chatId ?? ""); } catch { return ""; }
+  try { return String((JSON.parse(readFileSync(file(), "utf8")) as { chatId?: string | number }).chatId ?? ""); } catch { return ""; }
 }
 export function learnFriendChatId(chatId: string): void {
-  const dir = new URL("../data/", import.meta.url);
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  writeFileSync(file, JSON.stringify({ chatId }, null, 2));
+  writeFileSync(file(), JSON.stringify({ chatId }, null, 2));
 }
 
 export async function tg<T = unknown>(method: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {

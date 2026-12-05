@@ -1,5 +1,7 @@
-// Local JSON store (server/data/, git-ignored). Good enough for the hackathon.
+// Local JSON store in DATA_DIR (default server/data/, git-ignored). Good enough for the hackathon.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { AgentDecision } from "../../shared/types.ts";
 
 export interface StoredDecision {
@@ -14,16 +16,20 @@ export interface StoredDecision {
   decision: AgentDecision;
 }
 
-const dir = new URL("../data/", import.meta.url);
-const file = new URL("decisions.json", dir);
+// DATA_DIR lets a host put the store on a persistent disk. Read on each call: .env is loaded after the imports.
+export const dataDir = (): string => resolve(process.env.DATA_DIR || fileURLToPath(new URL("../data/", import.meta.url)));
+export function dataFile(name: string): string {
+  mkdirSync(dataDir(), { recursive: true });
+  return join(dataDir(), name);
+}
+const file = () => dataFile("decisions.json");
 
 function load(): StoredDecision[] {
-  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as StoredDecision[]) : [];
+  return existsSync(file()) ? (JSON.parse(readFileSync(file(), "utf8")) as StoredDecision[]) : [];
 }
 
 export function addDecision(d: StoredDecision): void {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(file, JSON.stringify([d, ...load()], null, 2));
+  writeFileSync(file(), JSON.stringify([d, ...load()], null, 2));
 }
 
 export const decisionsFor = (ensName: string): StoredDecision[] =>
@@ -43,15 +49,14 @@ export interface StoredOpening {
   hcsUrl: string;
 }
 
-const openingsFile = new URL("openings.json", dir);
+const openingsFile = () => dataFile("openings.json");
 
 function loadOpenings(): Record<string, StoredOpening> {
-  return existsSync(openingsFile) ? (JSON.parse(readFileSync(openingsFile, "utf8")) as Record<string, StoredOpening>) : {};
+  return existsSync(openingsFile()) ? (JSON.parse(readFileSync(openingsFile(), "utf8")) as Record<string, StoredOpening>) : {};
 }
 
 export function addOpening(o: StoredOpening): void {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(openingsFile, JSON.stringify({ ...loadOpenings(), [o.requestId]: o }, null, 2));
+  writeFileSync(openingsFile(), JSON.stringify({ ...loadOpenings(), [o.requestId]: o }, null, 2));
 }
 
 export const getOpening = (requestId: string): StoredOpening | undefined => loadOpenings()[requestId];
@@ -65,6 +70,5 @@ export function patchDecision(requestId: string, patch: (d: StoredDecision) => v
   const hit = all.find((d) => d.decision.requestId === requestId);
   if (!hit) return;
   patch(hit);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(file, JSON.stringify(all, null, 2));
+  writeFileSync(file(), JSON.stringify(all, null, 2));
 }
