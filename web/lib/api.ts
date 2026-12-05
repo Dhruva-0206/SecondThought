@@ -8,13 +8,14 @@ import type {
   Features,
   LogEntry,
   MarketSnapshot,
+  TxRef,
   UserStats,
   VerifyResponse,
 } from "@shared/types";
 import { API } from "./config";
 
-// Measured on the real server: TRADE /decide (LLM + Sepolia swap + HCS) took 22.8 s; slowest + 15 s.
-const TIMEOUT_MS = 38_000;
+// Sepolia writes wait for a block: a friend answer took over 38 s on 6 Dec, so leave room before giving up.
+const TIMEOUT_MS = 90_000;
 
 // Every message here is shown to users as-is: no URLs, no stack traces.
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -45,7 +46,7 @@ export const api = {
   history: (ens: string) => call<AgentDecision[]>(`/history/${ens}`),
   stats: (ens: string) => call<UserStats>(`/stats/${ens}`),
   siteStats: () => call<{ decisions: number; purchasesBlocked: number; savedInr: number; onChainProofs: number }>("/stats"),
-  demoFriend: (id: string, value: "APPROVED" | "REFUSED") => post(`/demo/friend/${id}/${value}`, {}),
+  demoFriend: (id: string, value: "APPROVED" | "REFUSED") => post(`/demo/friend/${id}/${value}`, {}) as Promise<ApprovalResponse & { tx: TxRef }>,
   verify: (id: string) => call<VerifyResponse>(`/verify/${id}`),
   log: () => call<LogEntry[]>("/log"),
   features: () => call<Features>("/features"),
