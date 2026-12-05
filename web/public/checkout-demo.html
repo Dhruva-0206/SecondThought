@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demo shop checkout · SecondThought</title>
+<style>
+  body { margin: 0; background: #f4f4f5; color: #18181b; font: 15px/1.5 system-ui, sans-serif; }
+  header { background: #18181b; color: #fff; padding: 12px 16px; font-weight: 700; }
+  main { max-width: 480px; margin: 0 auto; padding: 16px; }
+  section { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  select { width: 100%; padding: 10px; font-size: 15px; }
+  .line { display: flex; justify-content: space-between; }
+  .total { font-weight: 800; font-size: 18px; border-top: 1px solid #e4e4e7; margin-top: 8px; padding-top: 8px; }
+  button { width: 100%; padding: 14px; border: 0; border-radius: 10px; background: #f59e0b; font-weight: 800; font-size: 16px; cursor: pointer; }
+  small { color: #71717a; }
+</style>
+</head>
+<body>
+<header>ShopKart (a pretend shop)</header>
+<main>
+  <section>
+    <label for="pick"><small>Pick what is in your cart</small></label>
+    <select id="pick">
+      <option data-price="800">Late-night Zomato order</option>
+      <option data-price="250">Filter coffee powder</option>
+      <option data-price="4500">Running sneakers</option>
+    </select>
+  </section>
+  <section>
+    <h1 data-st-item id="item"></h1>
+    <div class="line"><span>Item price</span><span id="price"></span></div>
+    <div class="line"><span>Delivery</span><span>Free</span></div>
+    <div class="line total"><span>Order Total:</span><span id="total"></span></div>
+  </section>
+  <button id="placeOrderButton">Place order</button>
+  <p id="placed" role="status"></p>
+  <small>This page sells nothing. With the SecondThought extension installed, "Place order" is checked first.
+    <a href="https://github.com/Dhruva-0206/SecondThought#chrome-extension-secondthought-at-checkout">Install steps</a></small>
+</main>
+<script>
+  const pick = document.getElementById("pick");
+  const render = () => {
+    const o = pick.selectedOptions[0];
+    const money = "₹" + Number(o.dataset.price).toLocaleString("en-IN");
+    document.getElementById("item").textContent = o.textContent;
+    document.getElementById("price").textContent = money;
+    document.getElementById("total").textContent = money;
+    document.getElementById("placed").textContent = "";
+  };
+  pick.onchange = render;
+  document.getElementById("placeOrderButton").onclick = () => (document.getElementById("placed").textContent = "Order placed (pretend). Nothing is shipped.");
+  render();
+</script>
+</body>
+</html>
