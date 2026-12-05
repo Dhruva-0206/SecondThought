@@ -30,7 +30,7 @@ try {
   }
 
   rmSync(new URL("../server/data/", import.meta.url), { recursive: true, force: true });
-  await node("server/src/index.ts", { SERVER_PORT: String(PORT) });
+  await node("server/src/index.ts", { SERVER_PORT: String(PORT), TELEGRAM_BOT_TOKEN: "" }); // keep the dev server the only bot poller
   for (let i = 0; ; i++) {
     try { await fetch(`${base}/stats/x`); break; } catch { if (i > 40) throw new Error("server did not start"); await new Promise((r) => setTimeout(r, 500)); }
   }

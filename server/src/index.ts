@@ -10,6 +10,7 @@ import { UnknownEnsUser, readApproval } from "../ens/read.ts";
 import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
 import { HttpError, createUser } from "../ens/users.ts";
+import { startTelegramBot } from "../telegram/bot.ts";
 
 if (typeof process.loadEnvFile === "function") {
   try { process.loadEnvFile(".env"); } catch { /* .env is optional here; hedera/client.ts reports missing vars */ }
@@ -103,3 +104,4 @@ const server = createServer(async (req, res) => {
 const port = Number(process.env.SERVER_PORT ?? 8788);
 hbarInrRate(); // fail fast if the rate is missing
 server.listen(port, () => console.log(`real server on http://localhost:${port}`));
+startTelegramBot();

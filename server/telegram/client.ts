@@ -44,3 +44,11 @@ export function parseCallback(data: string | undefined): { requestId: string; va
   const m = /^([AR]):([0-9a-f-]{36})$/i.exec(data ?? "");
   return m ? { requestId: m[2], value: m[1] === "A" ? "APPROVED" : "REFUSED" } : null;
 }
+
+// Sends the approval request to the friend. Fire-and-forget: a Telegram outage must never break /decide.
+export function notifyFriend(user: string, d: AgentDecision): void {
+  const chatId = friendChatId();
+  if (!token() || !chatId || d.decision !== "NEEDS_APPROVAL") return;
+  tg("sendMessage", { chat_id: chatId, text: approvalText(user, d), reply_markup: approvalButtons(d.requestId) })
+    .catch((e) => console.error(`telegram notify failed: ${(e as Error).message.split(/\r?\n/)[0]}`));
+}
