@@ -3,6 +3,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { futureTemplate, futureValue } from "../agents/future.ts";
+import { features } from "../src/features.ts";
 import type {
   AgentDecision,
   ApprovalState,
@@ -96,6 +97,7 @@ const server = createServer(async (req, res) => {
     const v: VerifyResponse = { requestId: parts[1], matches: true, hcsUrl: "https://hashscan.io/testnet/transaction/MOCK" };
     return res.end(JSON.stringify(v));
   }
+  if (req.method === "GET" && parts[0] === "features") return res.end(JSON.stringify(features()));
   if (req.method === "GET" && parts[0] === "log") {
     const entries: LogEntry[] = history.map((d) => ({
       sequence: d.hcsSequence ?? 0,
