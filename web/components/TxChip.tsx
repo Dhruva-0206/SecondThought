@@ -36,6 +36,7 @@ export function chipsFor(d: { txs: TxRef[]; usdcOut?: number; amountInr?: number
     }
     if (t.kind === "PAYMENT") return <TxChip key={t.txId} href={t.url} tone="emerald" label="Payment · HBAR" hash={t.txId} />;
     if (t.kind === "SAVINGS") return <TxChip key={t.txId} href={t.url} tone="amber" label="Saved · HBAR transfer" hash={t.txId} />;
+    if (t.kind === "SCHEDULE") return <TxChip key={t.txId} href={t.url} tone="sky" label="Schedule tx · HashScan" hash={t.txId} />;
     if (t.kind === "HCS") return <TxChip key={t.txId} href={t.url} tone="sky" label="HCS commitment" hash={t.txId} />;
     return <TxChip key={t.txId} href={t.url} label={`${t.kind} · ${where}`} hash={t.txId} />;
   });

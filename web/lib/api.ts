@@ -1,6 +1,7 @@
 import type {
   AgentDecision,
   ApprovalResponse,
+  CoolOff,
   CreateUserResponse,
   DecisionRequest,
   LogEntry,
@@ -43,5 +44,8 @@ export const api = {
   stats: (ens: string) => call<UserStats>(`/stats/${ens}`),
   verify: (id: string) => call<VerifyResponse>(`/verify/${id}`),
   log: () => call<LogEntry[]>("/log"),
+  cooloffStart: (id: string) => post(`/cooloff/${id}`, {}) as Promise<CoolOff>,
+  cooloffCancel: (id: string) => post(`/cooloff/${id}/cancel`, {}) as Promise<CoolOff>,
+  cooloff: (id: string) => call<CoolOff>(`/cooloff/${id}`),
   market: (token: string, demo: boolean) => call<MarketSnapshot>(`/market/${token}${demo ? "?demo=1" : ""}`),
 };

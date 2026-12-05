@@ -7,6 +7,7 @@ import { chipsFor } from "./TxChip";
 import { useFriendName } from "./useFriendName";
 import { useScrollIntoView } from "./Thinking";
 import { NextStep } from "./NextStep";
+import { CoolOffPanel } from "./CoolOff";
 import { useUser } from "./Providers";
 
 export const verdictStyle: Record<Decision, { label: string; cls: string }> = {
@@ -137,6 +138,7 @@ export function DecisionView({ d }: { d: AgentDecision }) {
         <p className="text-sm">{d.finalReason}</p>
         {approval && <ApprovalLine state={approval} outcome={outcome} friend={friend} />}
         {approval === "PENDING" && name && <NextStep user={name} friend={friend} />}
+        <CoolOffPanel d={d} />
         {d.swap?.error && <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">Swap did not run: {d.swap.error}</div>}
         {d.swap?.capped && <div className="text-xs text-muted">Demo cap: the swap was limited to {d.swap.amountInEth} ETH.</div>}
         {d.swap && !d.swap.error && <div className="text-xs text-muted">Quote {d.swap.quoteOut} {d.swap.tokenOut}, minimum {d.swap.minOut} (2% slippage), received {d.swap.actualOut}.</div>}

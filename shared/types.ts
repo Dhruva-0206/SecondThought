@@ -1,4 +1,4 @@
-// SecondThought shared contract (v9).
+// SecondThought shared contract (v10).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -55,9 +55,23 @@ export interface SwapInfo {
 // One on-chain transaction produced by a decision.
 export interface TxRef {
   chain: "hedera-testnet" | "sepolia";
-  kind: "PAYMENT" | "SAVINGS" | "DEFI" | "SWAP" | "HCS" | "ENS";
+  kind: "PAYMENT" | "SAVINGS" | "DEFI" | "SWAP" | "HCS" | "ENS" | "SCHEDULE";
   txId: string;
   url: string; // HashScan / Etherscan link
+}
+
+// Cooling-off: after BLOCK_AND_SAVE the user may "buy anyway" once a wait is over. A Hedera scheduled transaction
+// (wait_for_expiry) pays at executesAt unless the user cancels it first (ScheduleDelete). Start and cancel are logged on HCS.
+// POST /cooloff/:requestId starts it, POST /cooloff/:requestId/cancel cancels, GET /cooloff/:requestId refreshes the state.
+export type CoolOffState = "WAITING" | "EXECUTED" | "CANCELLED" | "FAILED";
+export interface CoolOff {
+  scheduleId: string; // Hedera schedule, e.g. 0.0.123
+  scheduleUrl: string; // HashScan
+  executesAt: string; // ISO time the payment runs
+  amountHbar: number; // capped at 20 HBAR like every payment
+  state: CoolOffState;
+  txs: TxRef[]; // ScheduleCreate + HCS start; then the payment, or ScheduleDelete + HCS cancel
+  note?: string;
 }
 
 // What happened after the friend answered a NEEDS_APPROVAL request.
@@ -88,6 +102,7 @@ export interface AgentDecision {
   hcsSequence?: number;
   approval?: ApprovalState;
   outcome?: ApprovalOutcome; // set once the friend has answered and the server acted (or not)
+  cooloff?: CoolOff; // BLOCK_AND_SAVE purchases only, once the user chose "buy anyway after cooling-off"
   rulesVerified?: boolean; // sha256 of the rules read from ENS equals the rulesHash text record
   createdAt: string; // ISO time
 }
