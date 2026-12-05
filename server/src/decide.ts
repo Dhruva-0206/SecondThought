@@ -11,6 +11,7 @@ import { UnknownEnsUser, loadUserRules } from "../ens/read.ts";
 import { getMarket, signalToken } from "../uniswap/market.ts";
 import { canSwap, inrToEth, swapEthForToken } from "../uniswap/swap.ts";
 import { addDecision, addOpening, decisionsFor } from "./store.ts";
+import { notifyFriend } from "../telegram/client.ts";
 
 let userClient: ReturnType<typeof clientFor>;
 let saveClient: ReturnType<typeof clientFor>;
@@ -149,5 +150,6 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
     createdAt,
   };
   addDecision({ ensName: req.userEnsName, amountInr: req.amount, kind: req.kind, category: categoryOf(req), tokenIn: req.tokenIn, tokenOut: req.tokenOut, decision: result });
+  notifyFriend(req.userEnsName, result);
   return result;
 }
