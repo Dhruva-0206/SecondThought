@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { AgentDecision, MarketSnapshot } from "@shared/types";
+import { DEMO_USER } from "@/lib/config";
 import { api } from "@/lib/api";
 import { rememberPurchase } from "@/lib/format";
 import { NeedAccount } from "@/components/NeedAccount";
@@ -18,7 +19,7 @@ const signalOf = (buy: string) => (buy === "LINK" || buy === "UNI" ? buy : "ETH"
 function Trade({ name }: { name: string }) {
   const [tokenOut, setOut] = useState("LINK");
   const [amount, setAmount] = useState("600");
-  const [demo, setDemo] = useState(false);
+  const [mode, setMode] = useState<"real" | "fomo" | "calm">("real");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AgentDecision | null>(null);
   const [error, setError] = useState("");
@@ -30,9 +31,9 @@ function Trade({ name }: { name: string }) {
     let stop = false;
     setMarket(null);
     setMarketError("");
-    api.market(signal, demo).then((m) => !stop && setMarket(m)).catch((e) => !stop && setMarketError((e as Error).message));
+    api.market(signal, mode).then((m) => !stop && setMarket(m)).catch((e) => !stop && setMarketError((e as Error).message));
     return () => { stop = true; };
-  }, [signal, demo]);
+  }, [signal, mode]);
 
   const n = Number(amount);
   const valid = n > 0;
@@ -43,7 +44,7 @@ function Trade({ name }: { name: string }) {
     setError("");
     try {
       const item = `Trade ETH → ${tokenOut}`;
-      const d = await api.decide({ kind: "TRADE", userEnsName: name, amount: n, tokenIn: "ETH", tokenOut, item, demoFomo: demo || undefined });
+      const d = await api.decide({ kind: "TRADE", userEnsName: name, amount: n, tokenIn: "ETH", tokenOut, item, demoFomo: mode === "fomo" || undefined, demoCalm: mode === "calm" || undefined });
       rememberPurchase(d.requestId, { item, amountInr: n });
       setResult(d);
     } catch (e) {
@@ -76,9 +77,13 @@ function Trade({ name }: { name: string }) {
         <label className="block space-y-1 text-sm text-muted">Amount (₹)
           <input className="input" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
         </label>
-        <label className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
-          <input type="checkbox" className="mt-1" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
-          <span><b className="text-amber-300">Demo mode:</b> force a +25% price spike in the last 2 hours, to show "chasing the price → blocked" on demand. Real data otherwise.</span>
+        <label className="block space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+          <b className="text-amber-300">Demo mode</b>
+          <select className="input" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} aria-label="Demo mode">
+            <option value="real">Off: real market data</option>
+            <option value="fomo">Chasing the price: force +25% in 2 hours (blocked)</option>
+            {name === DEMO_USER && <option value="calm">Calm market: an allowed trade, real Uniswap swap</option>}
+          </select>
         </label>
         <button className="btn-primary w-full" disabled={!valid || busy} onClick={go}>{busy ? "…" : "Ask my agents"}</button>
       </div>

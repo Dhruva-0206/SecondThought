@@ -1,4 +1,4 @@
-// SecondThought shared contract (v10).
+// SecondThought shared contract (v11: DecisionRequest.demoCalm).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -23,6 +23,7 @@ export interface DecisionRequest {
   merchant?: string; // PURCHASE (or from UPI QR)
   tokenIn?: string; // TRADE
   tokenOut?: string; // TRADE
+  demoCalm?: boolean; // TRADE, judge mode (demo account only): calm market (+0.5%, 20% volatility) and no trade-frequency flag, so an allowed Uniswap swap can be shown on demand
   demoFomo?: boolean; // TRADE, demo mode: force a +25% 2h price change so "chasing the price" can be shown on demand
 }
 

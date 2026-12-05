@@ -49,5 +49,5 @@ export const api = {
   cooloffStart: (id: string) => post(`/cooloff/${id}`, {}) as Promise<CoolOff>,
   cooloffCancel: (id: string) => post(`/cooloff/${id}/cancel`, {}) as Promise<CoolOff>,
   cooloff: (id: string) => call<CoolOff>(`/cooloff/${id}`),
-  market: (token: string, demo: boolean) => call<MarketSnapshot>(`/market/${token}${demo ? "?demo=1" : ""}`),
+  market: (token: string, mode: "real" | "fomo" | "calm") => call<MarketSnapshot>(`/market/${token}${mode === "fomo" ? "?demo=1" : mode === "calm" ? "?demo=calm" : ""}`),
 };

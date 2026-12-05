@@ -6,9 +6,11 @@ import { engine } from "../agents/index.ts";
 import { log, verify } from "./verify.ts";
 import { hbarInrRate } from "./config.ts";
 import { allDecisions, decisionById, decisionsFor } from "./store.ts";
-import { UnknownEnsUser, readApproval } from "../ens/read.ts";
+import { UnknownEnsUser, readApproval, readText } from "../ens/read.ts";
 import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
+import { handleMcp } from "./mcp.ts";
+import { demoFriendGate } from "./demo.ts";
 import { friendAnswer } from "../ens/friend.ts";
 import { HttpError, createUser } from "../ens/users.ts";
 import { startTelegramBot } from "../telegram/bot.ts";
@@ -98,7 +100,7 @@ const server = createServer(async (req, res) => {
       }
     }
     if (req.method === "GET" && parts[0] === "market" && parts[1]) {
-      const m = await getMarket(parts[1], { demo: url.searchParams.get("demo") === "1" });
+      const m = await getMarket(parts[1], { demo: url.searchParams.get("demo") === "1", calm: url.searchParams.get("demo") === "calm" });
       return m ? send(200, m) : send(404, { error: `no market signal for ${parts[1]}` });
     }
     if (req.method === "POST" && url.pathname === "/users") {
@@ -113,16 +115,25 @@ const server = createServer(async (req, res) => {
       await refreshDueCoolOffs(parts[1]).catch(() => undefined);
       return send(200, decisionsFor(parts[1]).map((d) => d.decision));
     }
+    if (req.method === "POST" && url.pathname === "/mcp") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      let rpc;
+      try { rpc = JSON.parse(body); } catch { return send(400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }); }
+      const out = await handleMcp(rpc, { readText, verify, stats: globalStats });
+      if (!out) { res.statusCode = 202; return res.end(); }
+      return send(200, out);
+    }
     if (req.method === "GET" && url.pathname === "/stats") return send(200, globalStats());
     // Demo friend: lets a judge answer for the DEMO account without a wallet or Telegram. Still a real ENS write signed by the friend key.
     if (req.method === "POST" && parts[0] === "demo" && parts[1] === "friend" && parts[2] && (parts[3] === "APPROVED" || parts[3] === "REFUSED")) {
       const d = decisionById(parts[2]);
-      if (!d || d.ensName !== (process.env.DEMO_USER ?? "dhruva.secondthought.eth") || d.decision.decision !== "NEEDS_APPROVAL" || d.decision.outcome)
-        return send(400, { error: "Demo friend only answers open requests of the demo account." });
+      const bad = demoFriendGate(d);
+      if (bad) return send(bad.status, { error: bad.error });
       if (demoBusy.has(parts[2])) return send(400, { error: "Already answering this request." });
       demoBusy.add(parts[2]);
       try {
-        const tx = await friendAnswer(d.ensName, parts[2], parts[3]);
+        const tx = await friendAnswer(d!.ensName, parts[2], parts[3]);
         return send(200, { tx, ...(await resolveApproval(parts[2], parts[3])) });
       } finally { demoBusy.delete(parts[2]); }
     }
