@@ -33,7 +33,7 @@ Railway sets `PORT`; the server listens on it (falling back to `SERVER_PORT`, th
 | `HEDERA_SAVINGS_ID`, `HEDERA_SAVINGS_KEY` | yes | from local `.env` |
 | `HEDERA_TOPIC_ID` | yes | from local `.env` |
 | `HEDERA_COMMIT_SALT` | yes | the **same** salt as local. A new salt breaks `/verify` for old decisions |
-| `HBAR_INR_RATE` | yes | `100` (demo rate) |
+| `HBAR_INR_RATE` | yes | `1000` on the live demo (demo rate; higher means less testnet HBAR per payment) |
 | `ETH_INR_RATE` | yes | from local `.env` |
 | `SEPOLIA_RPC_URL` | yes | a Sepolia RPC URL |
 | `SEPOLIA_PRIVATE_KEY` | yes | server key (pays ENS gas, mints users) |
@@ -45,8 +45,8 @@ Railway sets `PORT`; the server listens on it (falling back to `SERVER_PORT`, th
 | `ANTHROPIC_API_KEY` | optional | without it, the agents use the template text |
 | `LLM_MODEL` | optional | `claude-haiku-5-5` |
 | `WEB_ORIGIN` | yes | the Vercel URL, comma-separated if several: `https://secondthought.vercel.app,http://localhost:3000`. No trailing slash needed |
-| `DECIDE_PER_IP_PER_HOUR` | optional | default `20`. `0` = no limit |
-| `DECIDE_PER_DAY` | optional | default `300`. The total across all visitors. `0` = no limit |
+| `DECIDE_PER_IP_PER_HOUR` | optional | default `20`, live demo `60` (judges share one venue IP). `0` = no limit |
+| `DECIDE_PER_DAY` | optional | default `300`. The total across all visitors, live demo `1000`. `0` = no limit |
 | `COOLOFF_SECONDS` | optional | `120` for the demo (default `86400`) |
 | `TELEGRAM_BOT_TOKEN` | optional | the bot runs only with it |
 | `TELEGRAM_FRIEND_CHAT_ID` | optional | set it, so a fresh volume needs no `/start` |
@@ -75,7 +75,7 @@ Telegram uses long polling: **only one server may run with the bot token**. Stop
 
 ## 3. Check after deploy
 
-1. Open the Vercel URL → Setup → create or pick a user.
+1. Open the Vercel URL → `node scripts/judge-tour.mjs <url> 3` passes, or by hand: Home → create or pick a user.
 2. Shop → buy a coffee (ALLOW, HashScan link), and a late-night Zomato order (BLOCK_AND_SAVE).
 3. History shows both. A HashScan link opens.
 4. Run `curl -X POST https://<api-domain>/decide` 21 times from one IP: number 21 returns 429.

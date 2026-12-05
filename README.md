@@ -1,52 +1,50 @@
 <div align="center">
-
-<img src="web/app/icon.svg" width="88" height="88" alt="SecondThought app icon">
-
+<img src="docs/submission/logo.png" width="88" height="88" alt="SecondThought logo">
 <h1>SecondThought</h1>
-
-<p><strong>A spending and trading guard that puts avoided spending toward a savings goal.</strong></p>
-
-<p><a href="https://secondthought-lemon.vercel.app">Live demo</a> · <a href="https://api-production-fcf5f59c.up.railway.app/health">API health</a> · <a href="https://hashscan.io/testnet/topic/0.0.11729800">Hedera audit topic</a></p>
-
+<p><strong>Every agent protects you from your agent. SecondThought protects you from yourself.</strong></p>
+<p><a href="https://secondthought-lemon.vercel.app">Live demo</a> · <a href="https://secondthought-lemon.vercel.app/judge"><strong>60-second judge tour</strong></a> · <a href="#prizes">Prizes</a></p>
 </div>
 
-You had dinner delivered twice this week. Is a third order worth it when you’re saving for a trip? Put the order into SecondThought and watch two AI agents make the case. Spend weighs the convenience. Save shows what the order would take out of your budget. The same debate applies to trades, where the agents can also consider whether a price jump is driving the decision.
+**The problem:** you know your budget, and at 1 AM you order anyway; budget apps only show you the chart afterwards.
 
-Built from scratch at ETHGlobal Agentic Markets 2026 for the Hedera, ENS, and Uniswap Foundation prize tracks.
+<div align="center"><img src="docs/screenshots/blocked.gif" width="300" alt="A late-night ₹800 order is blocked, Future You says what it is worth at 60, and the money is swapped into savings"></div>
 
-1. **If it passes your rules, it can go through.** The demo sends an HBAR payment for a purchase or executes a Uniswap swap for a trade.
-2. **If it looks impulsive, the money goes toward savings.** The app attempts to swap the demo HBAR into USDC on Hedera.
-3. **If it is over your spending limit, your friend decides.** The request waits for their approval in an ENS record.
+**Real on testnets** (the shop is simulated):
+- **Hedera:** a blocked ₹800 is [swapped from HBAR to USDC savings on SaucerSwap](https://hashscan.io/testnet/transaction/0.0.11729770-1796497126-784554094), and every decision is [a hash on HCS](https://hashscan.io/testnet/topic/0.0.11729800).
+- **ENS (Sepolia):** you and both agents are names; your friend approves a big buy by [writing one record](https://sepolia.etherscan.io/tx/0xb30f9e2b243c894061f81b706117baa041b88fe981934ff7cc0c77fcf877cb73), and can write nothing else.
+- **Uniswap:** mainnet pools block a trade in a wild market; an allowed one is [a real swap on Sepolia](https://sepolia.etherscan.io/tx/0xf1f4aaa3fae5fd1327b705ce8be14b5e28941177fecc87d4206f487bc3635a74).
 
-> **Test networks only.** The shop is simulated, and the demo uses shared testnet wallets. The market readings in Trade come from Ethereum mainnet.
+**Measured:** 6.4 s median from tapping Order to blocked, swapped into savings and logged on Hedera (our own 5 runs on the live site, 6 Dec 2026).
 
-## Try it and check the transactions
+---
 
-1. Open the live app and choose **Try it now with the demo account**.
-2. In **Shop**, try the late-night delivery order. It is blocked, and the app shows where the money went. Then buy the coffee: it goes through, unless the shared demo account already bought coffee three times this week (the repeat-purchase rule blocks it; a name you create on Setup starts clean). Open the transaction link to check it on HashScan.
-3. In **Trade**, turn on **Demo mode** to see what happens when a token jumps 25%. Turn it off to use live Uniswap readings. A trade that passes can run on Sepolia.
-4. Try the laptop. You’ll see the request wait for an answer. The assigned friend can approve or refuse from their Sepolia wallet or through the configured Telegram bot.
-5. Open **History** and select **Verify** on a decision to check it against the Hedera Consensus Service (HCS) log.
+## Prizes
 
-These are transactions from the hosted demo. You can open them without making a new purchase or trade.
+| | Hedera · Smartest DeFi Agent | ENS · AI Agents with ENSv2 | Uniswap Foundation · Build with Uniswap |
+|---|---|---|---|
+| **What we used** | HBAR payments, SaucerSwap V2 swap into savings, scheduled transactions (cooling-off), HCS commitments | `secondthought.eth` registered through ENSv2, our resolver, agent subnames, rules and score as text records, a friend role | v3 `observe()`/`slot0()` on mainnet, QuoterV2 + SwapRouter02 on Sepolia, 2% slippage |
+| **Live proof** | [savings swap](https://hashscan.io/testnet/transaction/0.0.11729770-1796497126-784554094) · [cooling-off schedule, executed](https://hashscan.io/testnet/schedule/0.0.11750250) · [HCS topic](https://hashscan.io/testnet/topic/0.0.11729800) | [live records](https://secondthought-lemon.vercel.app/ens?name=dhruva.secondthought.eth) · [friend's approval tx](https://sepolia.etherscan.io/tx/0xb30f9e2b243c894061f81b706117baa041b88fe981934ff7cc0c77fcf877cb73) · [resolver](https://sepolia.etherscan.io/address/0x13529d1c1f7d923d3cc154781f13cd6991a3aab7) | [Sepolia swap](https://sepolia.etherscan.io/tx/0xf1f4aaa3fae5fd1327b705ce8be14b5e28941177fecc87d4206f487bc3635a74) · [FEEDBACK.md](FEEDBACK.md) |
+| **Code** | [saucerswap.ts](server/hedera/saucerswap.ts) · [schedule.ts](server/hedera/schedule.ts) · [hcs.ts](server/hedera/hcs.ts) | [resolver](contracts/SecondThoughtResolver.sol) · [read.ts](server/ens/read.ts) · [roletest.ts](server/ens/roletest.ts) | [market.ts](server/uniswap/market.ts) · [swap.ts](server/uniswap/swap.ts) |
 
-| What we did | Where to check |
-|---|---|
-| Allowed a purchase and paid in HBAR | [Hedera payment](https://hashscan.io/testnet/transaction/0.0.11729770-1796466945-298006878) |
-| Blocked an impulse purchase and swapped the funds into USDC savings | [SaucerSwap transaction](https://hashscan.io/testnet/transaction/0.0.11729770-1796466950-619606679) · [HCS commitment for the decision](https://hashscan.io/testnet/transaction/0.0.11729779-1796466953-802387953) |
-| Allowed a trade and received 0.588605 testnet LINK for 0.001 ETH | [Uniswap transaction on Sepolia](https://sepolia.etherscan.io/tx/0xaf14c420895c93121218289c9ea84655f1472dc991e9eb4a70c0b5337c42e4ed) |
+Built from scratch at ETHGlobal Agentic Markets 2026. Two AI agents with opposite goals argue before any money moves, a "Future You at 60" says what it is worth, a rule layer decides, and the LLM can only make it stricter.
+
+## Try it
+
+Open the [60-second judge tour](https://secondthought-lemon.vercel.app/judge): five taps on a shared demo account whose weekly and monthly counts start clean for every visitor. No sign-up, no wallet. Real chain confirmations make a full run take about 55 to 80 seconds.
+
+1. A ₹250 coffee is **allowed** and paid in HBAR.
+2. A ₹800 late-night order is **blocked** and swapped into savings.
+3. A ₹20,000 laptop **asks a friend**; the demo friend writes the approval to ENS.
+4. The blocked order can still be bought after a **cooling-off** you can cancel (2 minutes in the demo).
+5. A trade is checked against the **real market** (blocked while volatility is high), then a labelled **calm market** (a real Uniswap swap).
+
+You can also use Shop, Trade, Friend and History yourself, or create your own name on the Home page. A [Chrome extension](#chrome-extension-secondthought-at-checkout) brings the same verdict to a checkout page.
 
 ### Screenshots
 
-These repository captures show the interface. The explorer links above show what settled in the hosted demo.
-
-| The agents block a purchase | A purchase waits for a friend |
-|---|---|
-| <img src="docs/screenshots/05-shop-block-and-save.png" width="460" alt="Shop shows a blocked purchase and a savings decision"> | <img src="docs/screenshots/06-shop-needs-approval.png" width="460" alt="Shop shows a purchase awaiting the friend's approval"> |
-
-| A trade triggers the price-spike rule | History shows a verified decision |
-|---|---|
-| <img src="docs/screenshots/12b-trade-fomo-blocked.png" width="460" alt="Trade shows a request blocked by the price-spike rule"> | <img src="docs/screenshots/10-history-verified.png" width="460" alt="History displays the verification result for a decision"> |
+| Blocked and saved | A friend approves | A trade, real then calm market |
+|---|---|---|
+| <img src="docs/submission/2-blocked-and-saved.png" width="300" alt="Blocked late-night order with Future You and the savings swap"> | <img src="docs/submission/3-friend-approves.png" width="300" alt="A laptop purchase approved by the demo friend"> | <img src="docs/submission/4-trade-checked.png" width="300" alt="A trade blocked on the real market and allowed in the calm market"> |
 
 ## Chrome extension: SecondThought at checkout
 
@@ -193,11 +191,22 @@ We read Ethereum mainnet v3 pools to see whether the price has jumped or become 
 The server quotes with QuoterV2, applies a 2% slippage tolerance, and calls SwapRouter02's `exactInputSingle`. Each swap is capped at 0.005 ETH. [Uniswap developer feedback](FEEDBACK.md)
 
 ## Judge mode, proof and measured results
-- **No wallet needed:** on the demo account, the Laptop purchase shows "Approve as friend" buttons (a real ENS write signed by the friend key; the server then pays once).
+- **Fresh for every visitor:** the demo account's weekly category counts, trade count and monthly spend are not carried over, so one judge's coffees never block the next judge's. Other accounts keep full history.
+- **No wallet needed:** on the demo account the friend can be answered with one tap (a real ENS write signed by the friend key; the server then pays once).
 - **Proof panel:** every decision has "Proof · verify this decision" with its HCS commitment, ENS record and transaction links, and a button that recomputes the hash.
 - **Allowed trade on demand:** on the demo account, Trade > Demo mode > "Calm market" forces a calm signal (+0.5%, 20% volatility) so an allowed trade runs a real Uniswap swap. Real mainnet volatility is about 150%, so without it trades are blocked. It only works for the demo account; other accounts always get the real market.
 - **MCP:** `POST /mcp` (read-only tools: `get_agent_card`, `verify_decision`, `get_stats`), published as the `agent.mcp` ENS record.
 - **ENS agent card:** `spend.` and `save.` names publish `description`, `url`, `agent.endpoint`, `agent.verify` and `agent.payment` records (`pnpm ens:agentcard`).
+
+Measured on the live site on 6 Dec 2026 (390 px, fresh browser, `node scripts/judge-tour.mjs`, three runs in a row):
+
+| Tour step | Time |
+|---|---|
+| Coffee allowed and paid | 8.7 to 9.9 s (includes loading the landing page) |
+| Late-night order blocked and swapped into savings | 6.4 to 6.9 s |
+| Friend asked, ENS approval written, paid | 18 to 35 s (waits for Sepolia blocks) |
+| Cooling-off scheduled | 2.4 to 5.4 s |
+| Real-market trade blocked, then calm-market swap | 17 to 22 s |
 
 Measured live on 5 Dec 2026 in mobile emulation (390 px, `node scripts/mobile-flow.mjs`) and with curl:
 
@@ -224,10 +233,9 @@ Later the same night, with every feature flag on:
 | Judge-mode approve, ENS write then payment | 15.9 s (one run) |
 | Score visible in ENS on the Friend page after a purchase | about 20 s |
 
-Allowed trade example: https://sepolia.etherscan.io/tx/0x3cdcc2d5ae5708370ee418b066432366c8a43e5df125ffd9fd2a968b9cb04425
-
 ## Known limits
-- Testnets only. Demo rates `HBAR_INR_RATE=100`, `ETH_INR_RATE=600000`. Caps: 20 HBAR per payment, 0.005 ETH per swap.
+- Testnets only. Demo rates `HBAR_INR_RATE=1000` on the live site (100 until 5 Dec; lowered so testnet funds last through judging), `ETH_INR_RATE=600000`. Caps: 20 HBAR per payment, 0.005 ETH per swap.
+- The 5 Dec tables and links above were taken at `HBAR_INR_RATE=100`.
 - Real ETH volatility from the mainnet pool is far above our 0.5 limit, so only the judge-mode "Calm market" gives an allowed trade. Sepolia pool prices are not market prices; the market signal comes from Ethereum mainnet pools. ETH volatility sits near the 0.5 rule limit, so a trade can be blocked on a normal day.
 - The server holds the demo keys (custodial). Judge mode only answers for the demo account.
 - The Chrome extension is loaded unpacked; it is not in the Chrome Web Store. Voice was tested in Chrome with a simulated microphone, not on a phone with earphones. An inbound Telegram question typed by a person has not been tried.
