@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "SecondThought at checkout",
+  "version": "0.1.0",
+  "description": "A second opinion before you press Place order. Testnet demo.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://api-production-fcf5f59c.up.railway.app/*", "http://localhost:8788/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "SecondThought", "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.amazon.in/*",
+        "https://*.amazon.com/*",
+        "https://*.flipkart.com/*",
+        "https://*.zomato.com/*",
+        "https://secondthought-lemon.vercel.app/checkout-demo*",
+        "http://localhost/checkout-demo*"
+      ],
+      "js": ["parse.js", "content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
