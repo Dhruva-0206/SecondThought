@@ -76,6 +76,8 @@ export interface AgentDecision {
   spendAgentSays: string;
   saveAgentSays: string;
   finalReason: string;
+  futureYouSays?: string; // third agent: the user at 60, one short line with futureValue in it
+  futureValue?: number; // INR: amount x 1.12^(60 - age), what this money could grow to by 60
   amountInr?: number; // the request amount, so history and the friend can show it
   item?: string; // what the user wanted to buy/trade. Shown to the user and their friend only, never on-chain or in HCS
   market?: MarketSnapshot; // TRADE: the pool data the agents saw
@@ -116,7 +118,7 @@ export interface AgentEngine {
     req: DecisionRequest,
     rules: UserRules,
     ctx: DecisionContext,
-  ): Promise<Pick<AgentDecision, "decision" | "spendAgentSays" | "saveAgentSays" | "finalReason">>;
+  ): Promise<Pick<AgentDecision, "decision" | "spendAgentSays" | "saveAgentSays" | "finalReason" | "futureYouSays" | "futureValue">>;
 }
 
 // Message posted to the HCS topic for each decision.
