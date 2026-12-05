@@ -29,3 +29,4 @@
 - 2026-12-05 — Voice and screenshot input show what was heard or read and wait for a tap before deciding, because a decision moves (testnet) money.
 - 2026-12-05 — Savings yield skipped: Bonzo testnet's active pool is paused and the other has no borrowers; we do not manufacture interest.
 - 2026-12-05 — Discipline score: average of the last 20 finished decisions, written to the user's ENS text records, one send queue per key.
+- 2026-12-06 — Judging: the shared demo account ignores its own history for weekly and monthly rule counts (every visitor gets the same demo; other accounts unchanged), and the live HBAR rate is 1000 INR so testnet funds last through 100+ visitors.
