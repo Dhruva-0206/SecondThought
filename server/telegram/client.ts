@@ -1,6 +1,7 @@
 // Telegram Bot API over plain fetch (no SDK). The friend gets one message per NEEDS_APPROVAL with Approve / Refuse buttons.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import type { AgentDecision, ApprovalRecordValue } from "../../shared/types.ts";
+import type { AgentDecision, ApprovalOutcome, ApprovalRecordValue } from "../../shared/types.ts";
+import { decisionById, patchDecision } from "../src/store.ts";
 
 export const token = (): string => process.env.TELEGRAM_BOT_TOKEN ?? "";
 
@@ -49,6 +50,29 @@ export function parseCallback(data: string | undefined): { requestId: string; va
 export function notifyFriend(user: string, d: AgentDecision): void {
   const chatId = friendChatId();
   if (!token() || !chatId || d.decision !== "NEEDS_APPROVAL") return;
-  tg("sendMessage", { chat_id: chatId, text: approvalText(user, d), reply_markup: approvalButtons(d.requestId) })
+  tg<{ message_id: number }>("sendMessage", { chat_id: chatId, text: approvalText(user, d), reply_markup: approvalButtons(d.requestId) })
+    .then((m) => patchDecision(d.requestId, (s) => { s.telegram = { chatId, messageId: m.message_id }; }))
     .catch((e) => console.error(`telegram notify failed: ${(e as Error).message.split(/\r?\n/)[0]}`));
+}
+
+export function resultText(value: ApprovalRecordValue, ensUrl: string | undefined, outcome?: Pick<ApprovalOutcome, "result" | "note" | "txs">): string {
+  const lines = [`${value === "APPROVED" ? "✓ Approved" : "✗ Refused"} on ENS${ensUrl ? `: ${ensUrl}` : ""}`];
+  if (outcome?.result === "EXECUTED") lines.push("Paid ✓", ...outcome.txs.map((t) => `${t.kind}: ${t.url}`));
+  if (outcome?.result === "FAILED") lines.push("Approved, but it could not be executed.");
+  if (outcome?.result === "REFUSED") lines.push("Nothing moved.");
+  if (outcome?.note && outcome.result !== "REFUSED") lines.push(outcome.note);
+  return lines.join("\n");
+}
+
+// A later retry (web poll or /history) can finish what failed on the tap: edit the friend's message so it shows the final result.
+export async function updateFriendMessage(requestId: string): Promise<void> {
+  const d = decisionById(requestId);
+  const o = d?.decision.outcome;
+  if (!token() || !d?.telegram || !o || o.result === "FAILED") return;
+  const value: ApprovalRecordValue = o.result === "REFUSED" ? "REFUSED" : "APPROVED";
+  const text = `${approvalText(d.ensName, d.decision)}\n\n${resultText(value, undefined, o)}`;
+  await tg("editMessageText", { chat_id: d.telegram.chatId, message_id: d.telegram.messageId, text }).catch((e) => {
+    const m = (e as Error).message;
+    if (!m.includes("message is not modified")) console.error(`telegram update failed: ${m.split(/\r?\n/)[0]}`);
+  });
 }

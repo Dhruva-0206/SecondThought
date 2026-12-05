@@ -1,29 +1,34 @@
 # Current state (rewrite this file, do not append; max 60 lines)
 
-Updated: Fri 4 Dec 2026, evening IST
+Updated: Sat 5 Dec 2026, IST
 
 ## Done / merged
-- Repo rules (AGENTS.md, .gitattributes), contract v2 (`shared/types.ts`), mock server (`pnpm mock`, port 8787), CI = typecheck + contract test.
+- Repo rules (AGENTS.md), contract v10 (`shared/types.ts`), mock server (`pnpm mock`, port 8787), CI = typecheck + tests + contract test + web build.
 - Hedera testnet: 4 accounts (USER, SPEND_AGENT, SAVE_AGENT, SAVINGS), HCS topic, `pnpm hedera:setup`, `pnpm hedera:topup`.
-- Real server (`pnpm server:dev`, port 8788): `/decide`, `/history`, `/stats`, `/approval` (live from ENS), `/verify`, `/log`, with the real engine (#14, #15): rule layer + Spend/Save LLM (stricter only, template fallback).
-  - ALLOW = real HBAR payment, BLOCK_AND_SAVE = real SaucerSwap V2 swap HBAR to USDC into SAVINGS (falls back to a plain transfer), NEEDS_APPROVAL = no money moves.
-  - Every decision posts an HCS commitment. `GET /verify/:requestId` recomputes it from the private opening; `GET /log` reads the topic.
-- Contract v3: `AgentDecision.usdcOut`, `UserStats.savedTotalUsdc`, `VerifyResponse`, `LogEntry` and `/verify`, `/log` are in `shared/types.ts`.
-- Contract v5: `rulesVerified`, `POST /users` (`CreateUserRequest/Response`), TxRef kind ENS.
-- ENS (#12, #13) on Sepolia: `secondthought.eth` registered via ENSv2 ETHRegistrar, our resolver `0x13529d1c1f7d923d3cc154781f13cd6991a3aab7`, names dhruva / spend.dhruva / save.dhruva / shan; `server/ens/` (setup, names, read, friend, roletest, users); `pnpm ens:setup|ens:roletest|ens:friend`. /decide reads UserRules from ENS and sets `rulesVerified`; /approval reads the friend's record; POST /users is self-serve (custodial).
-- Demo: `pnpm demo` (3 decisions, then the friend refuses on ENS) and `pnpm demo:decide`.
+- Real server (`pnpm server:dev`, port 8788): `/decide`, `/history`, `/stats`, `/approval`, `/verify`, `/log`, `/users`, `/market`, `/cooloff`.
+  - Engine: rule layer + Spend/Save LLM (claude-haiku-5-5, stricter only, template fallback).
+  - ALLOW = real HBAR payment; BLOCK_AND_SAVE = SaucerSwap V2 swap HBAR to USDC into SAVINGS (falls back to a plain transfer); NEEDS_APPROVAL = nothing moves until the friend answers.
+  - Every decision posts an HCS commitment; `/verify/:requestId` recomputes it.
+  - Auto top-up: before any USER payment, if USER < 30 HBAR the operator refills it to 100 (20 HBAR steps, `server/hedera/funds.ts`).
+- ENS on Sepolia: `secondthought.eth`, our resolver, names dhruva / spend.dhruva / save.dhruva (rules + promptHash, all current) and shan (friend). POST /users mints self-serve users.
+- Execute on approval (`server/src/approval.ts`): the first APPROVED read pays/swaps once, writes `<id>:approved` to HCS.
+- Web (`pnpm web:dev`): Setup, Shop, Trade, Friend, History; UX pass merged.
+- Uniswap: mainnet pool data for the FOMO check, Sepolia swaps (max 0.005 ETH).
+
+## New features (Dec 5)
+- Telegram friend approval (`server/telegram/`): NEEDS_APPROVAL sends the friend a message with Approve / Refuse. A tap writes the answer to ENS with the friend key, then runs execute-on-approval. If the payment only succeeds on a later retry (web poll or /history), the bot edits the same message to show the final result. Env: TELEGRAM_BOT_TOKEN, TELEGRAM_FRIEND_CHAT_ID (or /start).
+- Future You: a third bubble "Future you · at 60": amount × 1.12^(60 − age), one line from the LLM with a template fallback. Part of promptHash (`server/agents/future.ts`, prompts/future.md).
+- Cooling-off: on a blocked purchase, "Buy anyway after cooling-off" creates a Hedera scheduled payment (wait_for_expiry, COOLOFF_SECONDS, default 86400, demo 120). Countdown, HashScan link, "Cancel, I changed my mind" (ScheduleDelete). Start/cancel logged on HCS. The saved USDC stays locked; buying anyway pays from the wallet.
 
 ## Open / next
-- Web app done (`/web`, Next.js + Tailwind + wagmi, `pnpm web:dev`): Setup, Shop, Trade, Friend, History. API base `NEXT_PUBLIC_API_URL` (default http://localhost:8788). Screenshots in `docs/screenshots/`. Contract v6 adds `amountInr` and `item` to AgentDecision.
-- Uniswap (#16, #17): `server/uniswap/` (market.ts mainnet pool data, swap.ts Sepolia swap), `GET /market/:token`, Trade page market card + Demo mode, FEEDBACK.md, README section with lines. Contract v7. `pnpm uniswap:check`.
-- Execute on approval: `server/src/approval.ts`. First APPROVED poll pays/swaps once (idempotent per requestId), final HCS commitment `<id>:approved`, outcome in `/approval` and `/history`. REFUSED: nothing moves. Contract v8 (`ApprovalOutcome`).
-- Next: deploy, README/AI_USAGE (#21), sections 1-4 and 6 of the README.
-- #2 ENS check, #3 Uniswap check, #16 / #17 FOMO data + Uniswap swap, #21 docs.
+- Hosting (branch shantanu/hosting): rate limits on /decide, DATA_DIR, CORS WEB_ORIGIN, Dockerfile/Railway + Vercel config, docs/DEPLOY.md.
+- README sections, AI_USAGE (#21), demo video.
 
 ## Key facts for all AIs
-- `amount` is always INR. The server converts with `HBAR_INR_RATE` (demo rate 100, a testnet demo rate; list under Known limits).
-- ENS: friend key and server key are in .env (SEPOLIA_*); resolver address in SEPOLIA_RESOLVER_ADDRESS; reads cached 30 s (approvals 3 s).
-- Max 20 HBAR per transfer or swap. SaucerSwap: router 0.0.1414040, quoter 0.0.1390002, pool 0.0.9283328, USDC 0.0.5449.
+- `amount` is always INR. Server converts with `HBAR_INR_RATE` (demo rate 100).
+- Max 20 HBAR per payment, 0.005 ETH per swap. Keep these caps.
+- `pnpm ens:refresh <user>` after a prompt or rules change, only for names with role=user.
+- `pnpm web:build` breaks a running `web:dev` (shared `.next`): stop dev, delete web/.next, restart.
 - Hedera SDK: `@hiero-ledger/sdk`. Balances come from the mirror node.
-- Commits: `type(area): message`, last line `AI-Assisted: ...`, no Co-Authored-By. Branches: `<name>/<issue>-<short-name>`.
-- Feedback session tonight 10:30 PM IST: show mock flow + real tx. Deadline: submit by Sun 6 Dec, 6 PM IST.
+- Commits: `type(area): message`, last line `AI-Assisted: ...`, no Co-Authored-By. Never commit .env.
+- Deadline: submit by Sun 6 Dec, 6 PM IST.

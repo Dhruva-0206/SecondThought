@@ -49,6 +49,9 @@ export function CoolOffPanel({ d }: { d: AgentDecision }) {
     return (
       <div className="space-y-2 rounded-xl border border-line p-3 text-sm">
         <p className="text-muted">Still want it? Buy it after a cooling-off. You can cancel any time before it pays.</p>
+        {d.amountInr !== undefined && (
+          <p className="text-xs text-muted">Your saved ₹{d.amountInr.toLocaleString("en-IN")} stays locked. Buying anyway pays from your wallet.</p>
+        )}
         <button className="btn-ghost px-3 py-1.5 text-xs" disabled={busy} onClick={() => run(() => api.cooloffStart(d.requestId))}>
           {busy ? "Scheduling on Hedera…" : "Buy anyway after cooling-off"}
         </button>

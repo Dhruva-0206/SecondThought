@@ -12,6 +12,7 @@ import { getMarket, signalToken } from "../uniswap/market.ts";
 import { canSwap, inrToEth, swapEthForToken } from "../uniswap/swap.ts";
 import { addDecision, addOpening, decisionsFor } from "./store.ts";
 import { notifyFriend } from "../telegram/client.ts";
+import { ensureUserFunds } from "../hedera/funds.ts";
 
 let userClient: ReturnType<typeof clientFor>;
 let saveClient: ReturnType<typeof clientFor>;
@@ -89,11 +90,13 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
       swap = { tokenIn: req.tokenIn ?? "?", tokenOut: req.tokenOut ?? "?", amountInEth: 0, quoteOut: 0, minOut: 0, error: "no Sepolia pool for this pair (swaps run ETH to USDC, UNI, LINK or DAI)" };
     }
   } else if (verdict.decision === "ALLOW") {
+    await ensureUserFunds();
     // The operator account stands in for the merchant.
     txs.push(await transferHbar(userClient, requireEnv("HEDERA_USER_ID"), requireEnv("HEDERA_OPERATOR_ID"), amountHbar, "PAYMENT"));
   } else if (verdict.decision === "BLOCK_AND_SAVE") {
     // Real SaucerSwap V2 swap HBAR -> USDC into SAVINGS. The demo must never break:
     // if the swap fails, fall back to a plain USER -> SAVINGS transfer.
+    await ensureUserFunds();
     try {
       const swap = await swapHbarForUsdc(userClient, amountHbar);
       console.log(`swap ok: quote ${swap.quoteUsdc} USDC, got ${swap.actualUsdc ?? "?"} USDC`);
