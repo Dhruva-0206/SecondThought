@@ -7,6 +7,7 @@ import { NeedAccount } from "@/components/NeedAccount";
 import { DecisionView } from "@/components/DecisionView";
 import { Thinking } from "@/components/Thinking";
 import { ErrorCard } from "@/components/ErrorCard";
+import { RulesBar } from "@/components/RulesBar";
 
 const items = [
   { name: "Coffee", price: 250, merchant: "Corner Cafe", icon: "☕" },
@@ -43,6 +44,7 @@ function Shop({ name }: { name: string }) {
         <h1 className="text-2xl font-bold">Shop</h1>
         <p className="text-sm text-muted">Pick something. Your agents decide before any money moves.</p>
       </div>
+      <RulesBar name={name} refresh={result?.requestId} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {items.map((it) => (
           <div key={it.name} className="card flex flex-col justify-between gap-3">
