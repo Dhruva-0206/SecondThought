@@ -162,22 +162,29 @@ The server quotes with QuoterV2, applies a 2% slippage tolerance, and calls Swap
 ## Judge mode, proof and measured results
 - **No wallet needed:** on the demo account, the Laptop purchase shows "Approve as friend" buttons (a real ENS write signed by the friend key; the server then pays once).
 - **Proof panel:** every decision has "Proof · verify this decision" with its HCS commitment, ENS record and transaction links, and a button that recomputes the hash.
+- **Allowed trade on demand:** on the demo account, Trade > Demo mode > "Calm market" forces a calm signal (+0.5%, 20% volatility) so an allowed trade runs a real Uniswap swap. Real mainnet volatility is about 150%, so without it trades are blocked. It only works for the demo account; other accounts always get the real market.
+- **MCP:** `POST /mcp` (read-only tools: `get_agent_card`, `verify_decision`, `get_stats`), published as the `agent.mcp` ENS record.
 - **ENS agent card:** `spend.` and `save.` names publish `description`, `url`, `agent.endpoint`, `agent.verify` and `agent.payment` records (`pnpm ens:agentcard`).
 
-Measured on the live API, 5 Dec 2026:
+Measured live on 5 Dec 2026 in mobile emulation (390 px, `node scripts/mobile-flow.mjs`) and with curl:
 
 | Action | Time |
 |---|---|
-| Coffee, ALLOW with a real HBAR payment | 4.7 s |
-| Blocked purchase with SaucerSwap swap into savings | 5.8 to 9.5 s |
-| Blocked trade (Demo mode) with swap into savings | 7.5 s |
-| Over-limit purchase, NEEDS_APPROVAL and HCS commitment | 6.5 to 6.9 s |
-| Demo friend approve, ENS write then payment | 15.2 s |
-| Cooling-off (120 s), executed after the due time | 4 s later |
+| Coffee, ALLOW with a real HBAR payment | 5.0 s |
+| Blocked purchase with SaucerSwap swap into savings | 5.4 s |
+| Calm-market trade, ALLOW with a real Uniswap swap on Sepolia | 10.0 s (10 to 14 s over 3 runs) |
+| Trade in "chasing the price" mode, blocked and saved | 6.7 s |
+| Over-limit purchase, NEEDS_APPROVAL and HCS commitment | 5.9 s |
+| Judge-mode approve, ENS write then payment | 6.9 s |
+| Start cooling-off (ScheduleCreate) | 2.4 s |
+| Cooling-off payment executes after the 120 s timer | 4 s later |
+| Layout at 390 px | no horizontal overflow on any page |
+
+Allowed trade example: https://sepolia.etherscan.io/tx/0x3cdcc2d5ae5708370ee418b066432366c8a43e5df125ffd9fd2a968b9cb04425
 
 ## Known limits
 - Testnets only. Demo rates `HBAR_INR_RATE=100`, `ETH_INR_RATE=600000`. Caps: 20 HBAR per payment, 0.005 ETH per swap.
-- Sepolia pool prices are not market prices; the market signal comes from Ethereum mainnet pools. ETH volatility sits near the 0.5 rule limit, so a trade can be blocked on a normal day.
+- Real ETH volatility from the mainnet pool is far above our 0.5 limit, so only the judge-mode "Calm market" gives an allowed trade. Sepolia pool prices are not market prices; the market signal comes from Ethereum mainnet pools. ETH volatility sits near the 0.5 rule limit, so a trade can be blocked on a normal day.
 - The server holds the demo keys (custodial). Judge mode only answers for the demo account.
 - Not done: x402, ERC-8004 / HCS-14, ENS on Mainnet.
 
