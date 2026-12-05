@@ -6,9 +6,10 @@ import { engine } from "../agents/index.ts";
 import { log, verify } from "./verify.ts";
 import { hbarInrRate } from "./config.ts";
 import { allDecisions, decisionById, decisionsFor } from "./store.ts";
-import { UnknownEnsUser, readApproval } from "../ens/read.ts";
+import { UnknownEnsUser, readApproval, readText } from "../ens/read.ts";
 import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
+import { handleMcp } from "./mcp.ts";
 import { demoFriendGate } from "./demo.ts";
 import { friendAnswer } from "../ens/friend.ts";
 import { HttpError, createUser } from "../ens/users.ts";
@@ -113,6 +114,15 @@ const server = createServer(async (req, res) => {
       await resolveAllFor(parts[1]).catch(() => undefined); // never show a stale PENDING after the friend answered
       await refreshDueCoolOffs(parts[1]).catch(() => undefined);
       return send(200, decisionsFor(parts[1]).map((d) => d.decision));
+    }
+    if (req.method === "POST" && url.pathname === "/mcp") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      let rpc;
+      try { rpc = JSON.parse(body); } catch { return send(400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }); }
+      const out = await handleMcp(rpc, { readText, verify, stats: globalStats });
+      if (!out) { res.statusCode = 202; return res.end(); }
+      return send(200, out);
     }
     if (req.method === "GET" && url.pathname === "/stats") return send(200, globalStats());
     // Demo friend: lets a judge answer for the DEMO account without a wallet or Telegram. Still a real ENS write signed by the friend key.
