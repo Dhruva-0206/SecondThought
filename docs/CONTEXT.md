@@ -21,7 +21,7 @@ Updated: Sat 5 Dec 2026, IST
 - Cooling-off: on a blocked purchase, "Buy anyway after cooling-off" creates a Hedera scheduled payment (wait_for_expiry, COOLOFF_SECONDS, default 86400, demo 120). Countdown, HashScan link, "Cancel, I changed my mind" (ScheduleDelete). Start/cancel logged on HCS. The saved USDC stays locked; buying anyway pays from the wallet.
 
 ## Open / next
-- Hosting (branch shantanu/hosting): rate limits on /decide, DATA_DIR, CORS WEB_ORIGIN, Dockerfile/Railway + Vercel config, docs/DEPLOY.md.
+- Deploy ready, not deployed: API on Railway (Dockerfile, railway.json, /health, volume at DATA_DIR=/data), web on Vercel (web/vercel.json). Steps and env vars: docs/DEPLOY.md. /decide rate limits: DECIDE_PER_IP_PER_HOUR, DECIDE_PER_DAY.
 - README sections, AI_USAGE (#21), demo video.
 
 ## Key facts for all AIs
