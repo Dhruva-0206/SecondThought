@@ -9,6 +9,7 @@ export interface StoredDecision {
   category?: string; // PURCHASE: from the rule layer, used for the weekly category count
   tokenIn?: string; // TRADE, kept so an approved trade can be swapped later
   tokenOut?: string;
+  telegram?: { chatId: string; messageId: number }; // the friend's approval message, edited once the result is final
   executing?: boolean; // set before the server pays/swaps after an approval, so a crash can never pay twice
   decision: AgentDecision;
 }

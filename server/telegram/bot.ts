@@ -5,7 +5,7 @@ import type { ApprovalRecordValue } from "../../shared/types.ts";
 import { friendAnswer } from "../ens/friend.ts";
 import { resolveApproval } from "../src/approval.ts";
 import { decisionById } from "../src/store.ts";
-import { approvalButtons, friendChatId, learnFriendChatId, parseCallback, tg, token } from "./client.ts";
+import { approvalButtons, friendChatId, learnFriendChatId, parseCallback, resultText, tg, token } from "./client.ts";
 
 interface Chat { id: number }
 interface Message { message_id: number; chat: Chat; text?: string }
@@ -65,15 +65,6 @@ async function onTap(cb: CallbackQuery): Promise<void> {
   } finally {
     busy.delete(requestId);
   }
-}
-
-function resultText(value: ApprovalRecordValue, ensUrl: string, outcome?: { result: string; note?: string; txs: { kind: string; url: string }[] }): string {
-  const lines = [`${value === "APPROVED" ? "✓ Approved" : "✗ Refused"} on ENS: ${ensUrl}`];
-  if (outcome?.result === "EXECUTED") lines.push("Paid ✓", ...outcome.txs.map((t) => `${t.kind}: ${t.url}`));
-  if (outcome?.result === "FAILED") lines.push("Approved, but it could not be executed.");
-  if (outcome?.result === "REFUSED") lines.push("Nothing moved.");
-  if (outcome?.note && outcome.result !== "REFUSED") lines.push(outcome.note);
-  return lines.join("\n");
 }
 
 async function handle(u: Update): Promise<void> {
