@@ -8,6 +8,7 @@ import { DecisionView } from "@/components/DecisionView";
 import { Thinking } from "@/components/Thinking";
 import { ErrorCard } from "@/components/ErrorCard";
 import { RulesBar } from "@/components/RulesBar";
+import { AskByVoice } from "@/components/Voice";
 
 const items = [
   { name: "Coffee", price: 250, merchant: "Corner Cafe", icon: "☕" },
@@ -45,6 +46,7 @@ function Shop({ name }: { name: string }) {
         <p className="text-sm text-muted">Pick something. Your agents decide before any money moves.</p>
       </div>
       <RulesBar name={name} refresh={result?.requestId} />
+      <AskByVoice busy={busy !== null} onAsk={(item, price) => buy({ name: item, price, merchant: "Asked by voice", icon: "🎤" })} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {items.map((it) => (
           <div key={it.name} className="card flex flex-col justify-between gap-3">
