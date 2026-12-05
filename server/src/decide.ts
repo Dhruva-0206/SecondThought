@@ -8,6 +8,7 @@ import { transferHbar } from "../hedera/transfer.ts";
 import { categoryOf, promptHash } from "../agents/index.ts";
 import { inrToHbar, loadRules, rulesHash } from "./config.ts";
 import { UnknownEnsUser, loadUserRules } from "../ens/read.ts";
+import { isDemoCalm } from "./demo.ts";
 import { getMarket, signalToken } from "../uniswap/market.ts";
 import { canSwap, inrToEth, swapEthForToken } from "../uniswap/swap.ts";
 import { addDecision, addOpening, decisionsFor } from "./store.ts";
@@ -67,7 +68,9 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
   const ctx = buildContext(req.userEnsName, rules);
   if (req.kind === "TRADE") {
     const token = signalToken(req.tokenIn, req.tokenOut);
-    market = token ? await getMarket(token, { demo: req.demoFomo }) : undefined;
+    const calm = isDemoCalm(req);
+    market = token ? await getMarket(token, { demo: req.demoFomo, calm }) : undefined;
+    if (calm) ctx.tradesThisWeek = 0;
     if (market) {
       ctx.priceChangePct = market.priceChangePct2h;
       ctx.volatility = market.volatility;

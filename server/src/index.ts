@@ -9,6 +9,7 @@ import { allDecisions, decisionById, decisionsFor } from "./store.ts";
 import { UnknownEnsUser, readApproval } from "../ens/read.ts";
 import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
+import { demoFriendGate } from "./demo.ts";
 import { friendAnswer } from "../ens/friend.ts";
 import { HttpError, createUser } from "../ens/users.ts";
 import { startTelegramBot } from "../telegram/bot.ts";
@@ -98,7 +99,7 @@ const server = createServer(async (req, res) => {
       }
     }
     if (req.method === "GET" && parts[0] === "market" && parts[1]) {
-      const m = await getMarket(parts[1], { demo: url.searchParams.get("demo") === "1" });
+      const m = await getMarket(parts[1], { demo: url.searchParams.get("demo") === "1", calm: url.searchParams.get("demo") === "calm" });
       return m ? send(200, m) : send(404, { error: `no market signal for ${parts[1]}` });
     }
     if (req.method === "POST" && url.pathname === "/users") {
@@ -117,12 +118,12 @@ const server = createServer(async (req, res) => {
     // Demo friend: lets a judge answer for the DEMO account without a wallet or Telegram. Still a real ENS write signed by the friend key.
     if (req.method === "POST" && parts[0] === "demo" && parts[1] === "friend" && parts[2] && (parts[3] === "APPROVED" || parts[3] === "REFUSED")) {
       const d = decisionById(parts[2]);
-      if (!d || d.ensName !== (process.env.DEMO_USER ?? "dhruva.secondthought.eth") || d.decision.decision !== "NEEDS_APPROVAL" || d.decision.outcome)
-        return send(400, { error: "Demo friend only answers open requests of the demo account." });
+      const bad = demoFriendGate(d);
+      if (bad) return send(bad.status, { error: bad.error });
       if (demoBusy.has(parts[2])) return send(400, { error: "Already answering this request." });
       demoBusy.add(parts[2]);
       try {
-        const tx = await friendAnswer(d.ensName, parts[2], parts[3]);
+        const tx = await friendAnswer(d!.ensName, parts[2], parts[3]);
         return send(200, { tx, ...(await resolveApproval(parts[2], parts[3])) });
       } finally { demoBusy.delete(parts[2]); }
     }

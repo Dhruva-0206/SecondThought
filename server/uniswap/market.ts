@@ -28,6 +28,8 @@ export const SEGMENT_SECONDS = 900; // 15 minutes
 export const SEGMENTS = 8; // 8 x 15 min = 2 hours
 const SECONDS_PER_YEAR = 365 * 24 * 3600;
 export const DEMO_CHANGE_PCT = 25;
+export const CALM_CHANGE_PCT = 0.5;
+export const CALM_VOLATILITY = 0.2;
 
 export const priceAtTick = (tick: number, c: Pick<PoolCfg, "dec0" | "dec1" | "assetIsToken0">): number => {
   const r = Math.pow(1.0001, tick) * Math.pow(10, c.dec0 - c.dec1); // token1 per token0
@@ -80,7 +82,7 @@ const TTL_MS = 60_000;
 const cache = new Map<string, { at: number; snap: MarketSnapshot }>();
 
 // Live read (cached 60 s). If the RPC fails: the last good value (source "cache"), else undefined = no signal.
-export async function getMarket(token: string, opts: { demo?: boolean; read?: typeof readPool } = {}): Promise<MarketSnapshot | undefined> {
+export async function getMarket(token: string, opts: { demo?: boolean; calm?: boolean; read?: typeof readPool } = {}): Promise<MarketSnapshot | undefined> {
   const t = token.toUpperCase();
   const cfg = MARKETS[t];
   if (!cfg) return undefined;
@@ -97,6 +99,7 @@ export async function getMarket(token: string, opts: { demo?: boolean; read?: ty
     }
   }
   if (!snap) return undefined;
+  if (opts.calm) return { ...snap, priceChangePct2h: CALM_CHANGE_PCT, volatility: CALM_VOLATILITY, demo: true };
   const demo = opts.demo || process.env.DEMO_FOMO === "on";
   return demo ? { ...snap, priceChangePct2h: DEMO_CHANGE_PCT, demo: true } : snap;
 }
