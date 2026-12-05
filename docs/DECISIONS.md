@@ -25,3 +25,7 @@
 - 2026-12-05 — Cooling-off: a Hedera scheduled transaction with wait_for_expiry (not a server timer), so the payment runs even if the server is down and only the user's key can cancel it; start/cancel go to HCS. The saved USDC stays locked; buying anyway pays from the wallet.
 - 2026-12-05 — Auto top-up: before a USER payment, refill USER from the operator if it is under 30 HBAR, so the demo never fails on INSUFFICIENT_PAYER_BALANCE.
 - 2026-12-05 — Hosting: API on Railway from a Dockerfile (tsx runtime, JSON store on a volume via DATA_DIR), web on Vercel; one API instance because rate limits and the Telegram long poll live in memory.
+- 2026-12-05 — New features ship behind server flags (FEATURE_*, off by default, GET /features) so one variable turns a feature off in the web app, the extension and the bot.
+- 2026-12-05 — Voice and screenshot input show what was heard or read and wait for a tap before deciding, because a decision moves (testnet) money.
+- 2026-12-05 — Savings yield skipped: Bonzo testnet's active pool is paused and the other has no borrowers; we do not manufacture interest.
+- 2026-12-05 — Discipline score: average of the last 20 finished decisions, written to the user's ENS text records, one send queue per key.
