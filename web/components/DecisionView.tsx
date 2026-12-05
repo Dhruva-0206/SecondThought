@@ -35,6 +35,14 @@ export function Bubbles({ d }: { d: AgentDecision }) {
           <p className="text-sm leading-relaxed">{d.saveAgentSays}</p>
         </div>
       </div>
+      {d.futureYouSays && (
+        <div className="flex">
+          <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-violet-500/30 bg-violet-500/10 px-4 py-3">
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-violet-300">Future you · at 60</div>
+            <p className="text-sm leading-relaxed">{d.futureYouSays}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
