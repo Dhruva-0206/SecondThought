@@ -8,7 +8,7 @@ import { transferHbar } from "../hedera/transfer.ts";
 import { categoryOf, promptHash } from "../agents/index.ts";
 import { inrToHbar, loadRules, rulesHash } from "./config.ts";
 import { UnknownEnsUser, loadUserRules } from "../ens/read.ts";
-import { isDemoCalm } from "./demo.ts";
+import { isDemoCalm, isDemoUser } from "./demo.ts";
 import { getMarket, signalToken } from "../uniswap/market.ts";
 import { canSwap, inrToEth, swapEthForToken } from "../uniswap/swap.ts";
 import { addDecision, addOpening, decisionsFor } from "./store.ts";
@@ -29,15 +29,17 @@ const WEEK_MS = 7 * 24 * 3600 * 1000;
 // Counted from the local store. TRADE market data (priceChangePct, volatility) comes with the Uniswap work (#16).
 export function buildContext(ensName: string, rules: UserRules, now = new Date()): DecisionContext {
   const mine = decisionsFor(ensName);
+  // The demo account is shared by every visitor: its weekly and monthly counts start clean, so each visit gets the same demo.
+  const counted = isDemoUser(ensName) ? [] : mine;
   const sameMonth = (iso: string) => {
     const d = new Date(iso);
     return d.getUTCFullYear() === now.getUTCFullYear() && d.getUTCMonth() === now.getUTCMonth();
   };
-  const spentThisMonth = mine
+  const spentThisMonth = counted
     .filter((d) => d.decision.decision === "ALLOW" && sameMonth(d.decision.createdAt))
     .reduce((s, d) => s + d.amountInr, 0);
   const saved = mine.filter((d) => d.decision.decision === "BLOCK_AND_SAVE").reduce((s, d) => s + d.amountInr, 0);
-  const thisWeek = mine.filter((d) => now.getTime() - new Date(d.decision.createdAt).getTime() < WEEK_MS);
+  const thisWeek = counted.filter((d) => now.getTime() - new Date(d.decision.createdAt).getTime() < WEEK_MS);
   const categoryCountsThisWeek: Record<string, number> = {};
   for (const d of thisWeek) if (d.kind === "PURCHASE" && d.category) categoryCountsThisWeek[d.category] = (categoryCountsThisWeek[d.category] ?? 0) + 1;
   return {

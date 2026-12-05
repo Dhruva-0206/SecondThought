@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { readRecords } from "@/lib/ens";
 import { inr } from "@/lib/format";
+import { DEMO_USER } from "@/lib/config";
 
 interface Bar { limit: number; budget: number; left: number; goal: string; goalAmount: number; saved: number }
 
 // Limits come from the user's ENS records. "Left this month" is counted like the server does
-// (server/src/decide.ts buildContext): monthly budget minus ALLOWED decisions in this UTC month.
+// (server/src/decide.ts buildContext): monthly budget minus ALLOWED decisions in this UTC month; the demo account starts clean.
 export function RulesBar({ name, refresh }: { name: string; refresh?: string }) {
   const [bar, setBar] = useState<Bar | null>(null);
   useEffect(() => {
@@ -27,7 +28,7 @@ export function RulesBar({ name, refresh }: { name: string; refresh?: string }) 
           })
           .reduce((s, d) => s + (d.amountInr ?? 0), 0);
         const budget = Number(r.monthlyBudget);
-        if (!stop) setBar({ limit: Number(r.perPurchaseLimit), budget, left: Math.max(0, budget - spent), goal: r.goal, goalAmount: Number(r.goalAmountInr), saved: stats.savedTotalInr });
+        if (!stop) setBar({ limit: Number(r.perPurchaseLimit), budget, left: name === DEMO_USER ? budget : Math.max(0, budget - spent), goal: r.goal, goalAmount: Number(r.goalAmountInr), saved: stats.savedTotalInr });
       } catch {
         if (!stop) setBar(null); // extra info only: hide it rather than show an error
       }
