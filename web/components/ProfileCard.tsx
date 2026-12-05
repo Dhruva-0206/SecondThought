@@ -70,26 +70,35 @@ export function ProfileCard({ name }: { name: string }) {
         )}
       </div>
       <div className="divide-y divide-line">
-        <Row k="role" v={user.role} />
-        <Row k="goal" v={`${user.goal} · ₹${Number(user.goalAmountInr).toLocaleString("en-IN")}`} />
-        <Row k="monthly budget" v={`₹${Number(user.monthlyBudget).toLocaleString("en-IN")}`} />
-        <Row k="per-purchase limit" v={`₹${Number(user.perPurchaseLimit).toLocaleString("en-IN")}`} />
-        <Row k="friend" v={user.friend} />
-        <Row k="rulesHash" v={short(user.rulesHash, 10, 6)} mono />
-        <Row k="Hedera account" v={user["hedera.account"]} mono />
+        <Row k="Saving for" v={`${user.goal} · ₹${Number(user.goalAmountInr).toLocaleString("en-IN")}`} />
+        <Row k="Monthly budget" v={`₹${Number(user.monthlyBudget).toLocaleString("en-IN")}`} />
+        <Row k="Limit per purchase" v={`₹${Number(user.perPurchaseLimit).toLocaleString("en-IN")}`} />
+        <Row k="Friend who approves" v={user.friend} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        {[{ label: `spend.${name}`, r: spend }, { label: `save.${name}`, r: save }].map(({ label, r }) => (
+        {[
+          { label: `spend.${name}`, title: "Spend agent", job: "Argues for the purchase", r: spend },
+          { label: `save.${name}`, title: "Save agent", job: "Argues against waste", r: save },
+        ].map(({ label, title, job, r }) => (
           <div key={label} className="rounded-xl border border-line p-3">
-            <div className="mb-1 truncate text-sm font-semibold" title={label}>{label}</div>
-            <Row k="role" v={r.role} />
-            <Row k="model" v={r.model} />
-            <Row k="version" v={r.version} />
-            <Row k="promptHash" v={short(r.promptHash, 8, 6)} mono />
-            <Row k="Hedera account" v={r["hedera.account"]} mono />
+            <div className="text-sm font-semibold">{title}</div>
+            <div className="text-xs text-muted">{job} · {r.model}</div>
+            <div className="mt-1 truncate font-mono text-xs text-muted" title={label}>{label}</div>
           </div>
         ))}
       </div>
+      <details className="rounded-xl border border-line p-3 text-sm">
+        <summary className="cursor-pointer text-muted">Details</summary>
+        <p className="mt-2 text-xs text-muted">Anyone can recompute the rules hash from the rules above, so the rules can't be changed in secret.</p>
+        <div className="mt-2 divide-y divide-line">
+          <Row k="Rules hash" v={short(user.rulesHash, 10, 6)} mono />
+          <Row k="Prompt hash (both agents)" v={short(spend.promptHash, 8, 6)} mono />
+          <Row k="Agent version" v={spend.version} />
+          <Row k="Your Hedera account" v={user["hedera.account"]} mono />
+          <Row k="Spend agent Hedera account" v={spend["hedera.account"]} mono />
+          <Row k="Save agent Hedera account" v={save["hedera.account"]} mono />
+        </div>
+      </details>
     </section>
   );
 }
