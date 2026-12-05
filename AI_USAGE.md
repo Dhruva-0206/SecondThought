@@ -1,23 +1,39 @@
-# AI usage
+# How we used AI
 
-ETHGlobal allows AI tools if we document where and how we used them. Every commit ends with an `AI-Assisted:` trailer. Counts from `git log --format='%(trailers:key=AI-Assisted,valueonly)'` on 5 Dec 2026:
-
-- claude-code: 128 commits
-- claude: 10 commits
-- none: 1 commit
+We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We built SecondThought during ETHGlobal Agentic Markets 2026. We set the product direction and made the decisions about what the agents and the friend could do. Claude, Claude Code and Codex helped us plan, implement, test and document the project.
 
 ## Tools
-| Person | Tool | Main use |
-|---|---|---|
-| Shantanu | Claude / Claude Code | Planning, shared contract, agent decision logic and prompts, Uniswap module, docs, reviews, the overnight pass (Proof panel, stats strip, judge-mode friend buttons, ENS agent-card records, README) |
-| Dhruva | Claude Code | Hedera integration, server, ENS resolver, Telegram, cooling-off, deployment |
-| Tanishqa | Codex / Claude Code | Web app, ENS web parts, tests, reviews (her commits carry the trailer of the tool she used) |
 
-## How we directed the AI
-- The full plan is in `docs/SPEC.md`; rules for every AI are in `AGENTS.md` (small commits, `type(area): message`, no secrets, contract changes by PR).
-- Each task was a GitHub issue and each change a reviewed PR. Decisions are in `docs/DECISIONS.md`; planning prompts are in `docs/prompts/`.
-- The LLM inside the product (Claude Haiku, `server/agents/`) can only make a decision stricter than the rule layer; its prompt is hashed and published on ENS.
+| Tool | What we used it for |
+|---|---|
+| Claude | Shantanu used it to plan the build, define the shared API, and work on the decision engine, prompts and Uniswap integration. |
+| Claude Code | Dhruva used it to build and test the API, Hedera transactions and Telegram approval flow, and to work through deployment issues. |
+| Codex | Tanishqa used it for the Next.js app, ENS integration, tests, code review and submission documentation. |
 
-## What we wrote and decided ourselves
-- The idea, the two-agent design, the rule list and limits, which prizes to target, the friend-key trust model on ENS, the demo caps, and the cooling-off feature.
-- We tested everything on the live testnets ourselves and fixed what the AI got wrong (for example Sepolia pool prices that are not market prices, see `FEEDBACK.md`).
+## What we decided and did ourselves
+
+- We chose the product and the three sponsor tracks. We wanted to intervene at the point of purchase or trade and give avoided spending a destination.
+- We agreed on the three outcomes and the limits on each actor. Hard rules take precedence over the model, and the friend can answer approval requests for the assigned user.
+- We agreed on the shared API types before building the web app against a mock. We used GitHub issues and pull requests to coordinate changes.
+- We chose what to run on the hosted demo and checked the purchase, savings and trade flows against testnet transactions. [Demo and transaction links](README.md#try-it-and-check-the-transactions)
+
+## What AI tools helped with, by area
+
+| Area | Examples from this repository |
+|---|---|
+| Planning and interfaces | The [project spec](docs/SPEC.md), [decision log](docs/DECISIONS.md), [shared API types](shared/types.ts), and [mock API](server/mock/). |
+| Decision engine | The [spending and trading rules](server/agents/rules.ts), [LLM integration](server/agents/llm.ts), and [Spend, Save and Future You prompts](server/agents/prompts/). |
+| API and Hedera | The [decision and approval handlers](server/src/), [Hedera payments, swaps, schedules and audit log](server/hedera/), [Telegram bot](server/telegram/), and [deployment setup](docs/DEPLOY.md). |
+| Web and ENS | The [Setup, Shop, Trade, Friend and History pages](web/app/), [ENS record handling](server/ens/), and [ENS permission checks](server/ens/roletest.ts). |
+| Market data and trade execution | The [Uniswap mainnet pool reads](server/uniswap/market.ts) and [Sepolia swap code](server/uniswap/swap.ts). |
+| Submission | The [README](README.md), its diagrams and transaction references, this disclosure, and the [Uniswap feedback](FEEDBACK.md). |
+
+## How we checked the work
+
+- The CI workflow checks TypeScript, runs the unit and API contract tests, and builds the web app. The API contract test checks the response shapes the frontend uses. [CI workflow](.github/workflows/ci.yml) · [Contract test](scripts/contract-test.ts)
+- The ENS role test checks that the friend can write an approval and that attempted writes outside that role are rejected. [ENS role test](server/ens/roletest.ts)
+- The hosted demo history provides examples of an HBAR payment, a blocked purchase followed by a SaucerSwap transaction and HCS commitment, and a Uniswap swap on Sepolia. [Transaction evidence](README.md#try-it-and-check-the-transactions)
+
+## Our rules
+
+We direct the tools through the repository instructions, issues and prompts. We review changes in pull requests and record AI assistance in commit trailers. The same rules keep keys and tokens in local or hosted environment variables and out of the public repository. [Repository instructions](AGENTS.md) · [Development prompts](docs/prompts/)
