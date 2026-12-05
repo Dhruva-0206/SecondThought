@@ -3,6 +3,7 @@ import { engine } from "../agents/index.ts";
 import { decide } from "../src/decide.ts";
 import { demoUser } from "../src/demo.ts";
 import { patchDecision } from "../src/store.ts";
+import { checkDecideLimit, hourlyLimiter } from "../src/ratelimit.ts";
 import { createChat, type ChatDeps } from "./chat.ts";
 import { tg } from "./client.ts";
 
@@ -16,5 +17,9 @@ const deps = (): ChatDeps => ({
   apiUrl: process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : undefined,
 });
 
+// A chat question costs the same as a web one: 6 per chat and 30 in all per hour, and it counts towards the daily total.
+const hourly = hourlyLimiter(6, 30);
+const limit = (chatId: string) => { hourly(chatId); checkDecideLimit(`telegram:${chatId}`); };
+
 let chat: ReturnType<typeof createChat> | undefined;
-export const telegramChat = (chatId: number, text: string) => (chat ??= createChat(deps()))(chatId, text);
+export const telegramChat = (chatId: number, text: string) => (chat ??= createChat(deps(), limit))(chatId, text);
