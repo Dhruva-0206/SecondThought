@@ -9,6 +9,7 @@ import { useUser } from "@/components/Providers";
 import { ProfileCard } from "@/components/ProfileCard";
 import { TxChip } from "@/components/TxChip";
 import { ErrorCard } from "@/components/ErrorCard";
+import { StatsStrip } from "@/components/StatsStrip";
 
 const steps = [
   ["1", "Create your agents", "A Spend agent and a Save agent get their own ENS names and public rules."],
@@ -52,6 +53,8 @@ export default function Setup() {
         </h1>
         <p className="mt-3 text-muted">Two AI agents argue before you spend. What you don't waste moves into savings, on-chain.</p>
       </section>
+
+      <StatsStrip />
 
       <section className="card space-y-4">
         {name ? (
