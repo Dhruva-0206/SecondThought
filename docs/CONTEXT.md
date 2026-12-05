@@ -26,7 +26,7 @@ Updated: Sat 5 Dec 2026, IST
 - Judge mode: `POST /demo/friend/:requestId/APPROVED|REFUSED` answers as the friend for the DEMO account only (`DEMO_USER`, default dhruva.secondthought.eth); buttons show in NextStep. Real ENS write, then the normal execute-on-approval.
 - Judge-mode calm market (`demoCalm`, demo account only) gives an allowed Uniswap swap; `POST /mcp` read-only MCP; `agent.mcp` ENS record.
 - ENS agent-card records on spend./save.dhruva (`pnpm ens:agentcard`): description, url, agent.endpoint, agent.verify, agent.payment.
-- Docs: README rewritten, AI_USAGE, WIN-PLAN, VIDEO-SCRIPT, SUBMISSION, OVERNIGHT-REPORT. shared/types.ts untouched (contract v11).
+- Docs: README rewritten, AI_USAGE, WIN-PLAN, VIDEO-SCRIPT, SUBMISSION, OVERNIGHT-REPORT. contract v11 adds demoCalm.
 
 ## Open / next (humans)
 - Deployed: web https://secondthought-lemon.vercel.app (Vercel), API https://api-production-fcf5f59c.up.railway.app (Railway, COOLOFF_SECONDS=120). The Telegram bot runs on Railway: keep TELEGRAM_BOT_TOKEN empty locally. Steps: docs/DEPLOY.md.
