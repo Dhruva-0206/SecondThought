@@ -10,12 +10,13 @@ import { UnknownEnsUser, readApproval, readText } from "../ens/read.ts";
 import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
 import { handleMcp } from "./mcp.ts";
-import { features } from "./features.ts";
+import { featureOn, features } from "./features.ts";
 import { demoFriendGate } from "./demo.ts";
 import { friendAnswer } from "../ens/friend.ts";
 import { HttpError, createUser } from "../ens/users.ts";
 import { startTelegramBot } from "../telegram/bot.ts";
-import { checkDecideLimit, clientIp } from "./ratelimit.ts";
+import { checkDecideLimit, clientIp, hourlyLimiter } from "./ratelimit.ts";
+import { MAX_IMAGE_CHARS, readCart } from "../agents/cart.ts";
 import { cancelCoolOff, refreshCoolOff, refreshDueCoolOffs, startCoolOff } from "./cooloff.ts";
 
 if (typeof process.loadEnvFile === "function") {
@@ -41,6 +42,7 @@ function stats(ensName: string): UserStats {
 
 // Public totals for the landing page. No names, items or merchants, only counts.
 const demoBusy = new Set<string>();
+const cartLimit = hourlyLimiter(10, 100);
 
 function globalStats() {
   const all = allDecisions();
@@ -84,6 +86,17 @@ const server = createServer(async (req, res) => {
       try { parsed = validate(JSON.parse(body)); } catch (e) { return send(400, { error: (e as Error).message }); }
       checkDecideLimit(clientIp(req.headers["x-forwarded-for"], req.socket.remoteAddress));
       return send(200, await decide(engine, parsed));
+    }
+    if (req.method === "POST" && url.pathname === "/cart" && featureOn("screenshot")) {
+      cartLimit(clientIp(req.headers["x-forwarded-for"], req.socket.remoteAddress));
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > MAX_IMAGE_CHARS + 1000) return send(413, { error: "That picture is too large. Try a smaller screenshot." });
+      }
+      let image: unknown;
+      try { image = (JSON.parse(body) as { image?: unknown }).image; } catch { return send(400, { error: "body must be JSON {\"image\": \"data:...\"}" }); }
+      return send(200, await readCart(image));
     }
     if (req.method === "GET" && parts[0] === "approval" && parts[1]) {
       // Live read of the ENS text record secondthought.approval.<requestId> on the user's name (cached 3 s).

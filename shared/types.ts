@@ -1,4 +1,4 @@
-// SecondThought shared contract (v12: feature flags, GET /features).
+// SecondThought shared contract (v13: CartReading, POST /cart).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -193,6 +193,13 @@ export const FEATURE_NAMES = ["extension", "voice", "screenshot", "yield", "tele
 export type FeatureName = (typeof FEATURE_NAMES)[number];
 export type Features = Record<FeatureName, boolean>;
 
+// POST /cart (flag screenshot): what the vision model read in a cart screenshot. The user confirms it, then POST /decide.
+export interface CartReading {
+  item: string;
+  merchant?: string;
+  amount?: number; // INR; absent when no rupee price is visible
+}
+
 // Server endpoints (base URL from env):
 // POST /decide              body DecisionRequest -> AgentDecision
 // GET  /approval/:requestId                      -> ApprovalResponse
@@ -201,6 +208,7 @@ export type Features = Record<FeatureName, boolean>;
 // GET  /verify/:requestId                        -> VerifyResponse
 // GET  /log                                      -> LogEntry[]
 // GET  /features                                 -> Features
+// POST /cart                body { image: data URL } -> CartReading (404 flag off, 400/413 bad picture, 422 no purchase, 429)
 // GET  /market/:token                            -> MarketSnapshot (404 if no signal; ?demo=1 forces +25%)
 // POST /users               body CreateUserRequest -> CreateUserResponse (400 invalid name, 409 taken, 429 rate limit)
 export const ENDPOINTS = {
@@ -211,6 +219,7 @@ export const ENDPOINTS = {
   verify: (id: string) => `/verify/${id}`,
   log: "/log",
   features: "/features",
+  cart: "/cart",
   users: "/users",
   market: (token: string) => `/market/${token}`,
 } as const;

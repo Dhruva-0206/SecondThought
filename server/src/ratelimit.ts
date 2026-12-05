@@ -33,3 +33,13 @@ export function resetDecideLimits(): void {
 export function clientIp(forwarded: string | string[] | undefined, remote: string | undefined): string {
   return String(forwarded ?? remote ?? "unknown").split(",")[0].trim();
 }
+
+// A separate hourly allowance for other paid calls (screenshot reading), so they do not eat the /decide allowance.
+export function hourlyLimiter(perIp: number, total: number) {
+  let hits: { ip: string; at: number }[] = [];
+  return (ip: string, now = Date.now()): void => {
+    hits = hits.filter((h) => now - h.at < HOUR);
+    if (hits.length >= total || hits.filter((h) => h.ip === ip).length >= perIp) throw new HttpError(429, "Too many requests. Try again in an hour.");
+    hits.push({ ip, at: now });
+  };
+}
