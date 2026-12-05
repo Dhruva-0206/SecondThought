@@ -58,6 +58,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
   try {
+    if (req.method === "GET" && url.pathname === "/health") return send(200, { ok: true }); // host health check
     if (req.method === "POST" && url.pathname === "/decide") {
       let body = "";
       for await (const chunk of req) body += chunk;
