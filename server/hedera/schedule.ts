@@ -57,6 +57,7 @@ export async function scheduleState(
     state: "EXECUTED",
     ok: pay.result === "SUCCESS",
     result: pay.result,
-    tx: { chain: "hedera-testnet", kind: "PAYMENT", txId: pay.transaction_id, url: hashscanUrl("transaction", pay.transaction_id) },
+    // The scheduled payment shares the ScheduleCreate transaction id (plus a "scheduled" flag), so link it by consensus timestamp.
+    tx: { chain: "hedera-testnet", kind: "PAYMENT", txId: `${pay.transaction_id}?scheduled`, url: hashscanUrl("transaction", s.executed_timestamp) },
   };
 }
