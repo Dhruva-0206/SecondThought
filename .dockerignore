@@ -8,3 +8,4 @@ docs
 web/*
 !web/package.json
 .git
+**/.next-live
