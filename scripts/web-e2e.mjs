@@ -123,6 +123,7 @@ const h = await ctx.newPage();
 watch(h);
 step("history: verify + public log");
 await h.goto(`${WEB}/history`, { waitUntil: "networkidle" });
+await h.locator("details > summary").first().click(); // rows are collapsed
 await h.getByRole("button", { name: "Verify" }).first().click();
 await h.waitForSelector("text=Verified ✓ matches HCS", { timeout: 30000 });
 await shot(h, "10-history-verified");
