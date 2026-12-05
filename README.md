@@ -159,6 +159,18 @@ We read Ethereum mainnet v3 pools to see whether the price has jumped or become 
 
 The server quotes with QuoterV2, applies a 2% slippage tolerance, and calls SwapRouter02's `exactInputSingle`. Each swap is capped at 0.005 ETH. [Uniswap developer feedback](FEEDBACK.md)
 
+## Chrome extension: SecondThought at checkout
+
+Press **Place order** or **Buy now** on a shop and the decision card appears over the page: allowed, blocked and saved, or ask your friend. Testnet money only; the extension never places an order unless you press continue.
+
+**Install (2 minutes):**
+1. Download this repo (Code → Download ZIP) and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and pick the `extension/` folder.
+3. Open the [demo checkout](https://secondthought-lemon.vercel.app/checkout-demo.html) and press **Place order**.
+4. Optional: click the extension icon to use your own SecondThought name.
+
+**Real shops:** on 5 Dec 2026 the card intercepted **Buy Now** on a public Amazon.in product page and **Buy at ₹…** on a public Flipkart product page, and read the item and price (checked without logging in, with the API stubbed). Checkout pages behind a login (Amazon, Flipkart, Zomato) were not tested; if the price cannot be read, the card asks you to type it. Code: [content script](extension/content.js), [price reading](extension/parse.js).
+
 ## Judge mode, proof and measured results
 - **No wallet needed:** on the demo account, the Laptop purchase shows "Approve as friend" buttons (a real ENS write signed by the friend key; the server then pays once).
 - **Proof panel:** every decision has "Proof · verify this decision" with its HCS commitment, ENS record and transaction links, and a button that recomputes the hash.
