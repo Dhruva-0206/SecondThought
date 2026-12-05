@@ -10,6 +10,7 @@ import { nodeOf, publicClient, readText } from "@/lib/ens";
 import { inr, recallPurchase } from "@/lib/format";
 import { useUser } from "@/components/Providers";
 import { TxChip } from "@/components/TxChip";
+import { ErrorCard } from "@/components/ErrorCard";
 import { etherscanTx } from "@/lib/ens";
 
 const abi = parseAbi(["function setText(bytes32 node, string key, string value)"]);
@@ -37,7 +38,6 @@ export default function FriendPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [lastTx, setLastTx] = useState<{ hash: string; text: string } | null>(null);
-  const [answered, setAnswered] = useState(false);
   const [blocked, setBlocked] = useState<{ reason: string } | { unexpected: true } | null>(null);
   const [trying, setTrying] = useState(false);
 
@@ -48,7 +48,11 @@ export default function FriendPage() {
   const { switchChain, isPending: switching } = useSwitchChain();
   const { data: wallet } = useWalletClient();
 
-  useEffect(() => { if (saved) setUser(saved); }, [saved]);
+  // A link from the shop (?user=alice.secondthought.eth) wins over this browser's own account.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("user")?.trim().toLowerCase();
+    if (q || saved) setUser(q || saved!);
+  }, [saved]);
 
   const load = useCallback(async (u: string) => {
     setLoading(true);
@@ -82,7 +86,6 @@ export default function FriendPage() {
       const hash = await wallet.writeContract({ address: RESOLVER, abi, functionName: "setText", args, chain: sepolia });
       await publicClient.waitForTransactionReceipt({ hash });
       setLastTx({ hash, text: `${value === "APPROVED" ? "Approved" : "Refused"} on ENS` });
-      setAnswered(true);
       void api.approval(d.requestId).catch(() => undefined); // nudges the server to act on the answer right away
       setRows((rs) => rs.map((r) => (r.d.requestId === d.requestId ? { ...r, state: value } : r)));
     } catch (e) {
@@ -93,13 +96,15 @@ export default function FriendPage() {
   }
 
   // The key demo moment: the friend tries to change the spending limit. The resolver must refuse.
+  // A read-only simulation (eth_call) from the friend's address, so it works without a wallet and sends nothing.
+  const asWho = (friendAddr || address) as `0x${string}` | undefined;
   async function tryChangeLimit() {
-    if (!address) return;
+    if (!asWho) return;
     setTrying(true);
     setBlocked(null);
     try {
       await publicClient.simulateContract({
-        account: address, address: RESOLVER, abi, functionName: "setText", args: [nodeOf(user), "perPurchaseLimit", NEW_LIMIT],
+        account: asWho, address: RESOLVER, abi, functionName: "setText", args: [nodeOf(user), "perPurchaseLimit", NEW_LIMIT],
       });
       setBlocked({ unexpected: true }); // nothing is sent; this must not happen
     } catch (e) {
@@ -109,7 +114,15 @@ export default function FriendPage() {
     }
   }
 
-  const anyResolved = answered || rows.some((r) => r.state !== "PENDING");
+  const friendLabel = friendName || "the friend";
+  // Why Approve/Refuse can't be pressed yet, in plain words. Empty = they can.
+  const whyDisabled = !isConnected
+    ? `Connect ${friendLabel}'s wallet (step 1) to answer.`
+    : wrongChain
+      ? "Switch your wallet to Sepolia to answer."
+      : notFriend
+        ? `Only ${friendLabel}'s wallet can answer. Switch accounts in MetaMask.`
+        : "";
   const pending = rows.filter((r) => r.state === "PENDING");
   const done = rows.filter((r) => r.state !== "PENDING");
 
@@ -157,12 +170,12 @@ export default function FriendPage() {
           <button className="btn-ghost" onClick={() => load(user)} disabled={loading}>{loading ? "…" : "Reload"}</button>
         </div>
         {friendName && <p className="text-xs text-muted">Their friend on ENS: {friendName}</p>}
-        {loadError && <p className="text-sm text-rose-300">{loadError}</p>}
+        {loadError && <ErrorCard message={loadError} onRetry={() => load(user)} />}
       </section>
 
       <section className="space-y-3">
         <h2 className="font-semibold">3. Waiting for you ({pending.length})</h2>
-        {pending.length === 0 && !loading && <div className="card text-sm text-muted">Nothing is waiting. Ask {user} to try buying the laptop in the shop.</div>}
+        {pending.length === 0 && !loading && !loadError && <div className="card text-sm text-muted">Nothing is waiting. Ask {user} to try buying the laptop in the shop.</div>}
         {pending.map(({ d }) => {
           const meta = recallPurchase(d.requestId);
           const item = d.item ?? meta?.item ?? "a purchase";
@@ -178,13 +191,14 @@ export default function FriendPage() {
               </div>
               <p className="text-sm text-slate-300">{d.saveAgentSays}</p>
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn-primary" disabled={!isConnected || wrongChain || busyId !== null} onClick={() => answer(d, "APPROVED")}>
+                <button className="btn-primary" disabled={!!whyDisabled || busyId !== null} onClick={() => answer(d, "APPROVED")}>
                   {busyId === d.requestId ? "Signing…" : "Approve"}
                 </button>
-                <button className="btn border border-rose-500/50 text-rose-200 hover:bg-rose-500/10" disabled={!isConnected || wrongChain || busyId !== null} onClick={() => answer(d, "REFUSED")}>
+                <button className="btn border border-rose-500/50 text-rose-200 hover:bg-rose-500/10" disabled={!!whyDisabled || busyId !== null} onClick={() => answer(d, "REFUSED")}>
                   Refuse
                 </button>
               </div>
+              {whyDisabled && <p className="text-xs text-muted">{whyDisabled}</p>}
             </div>
           );
         })}
@@ -208,11 +222,10 @@ export default function FriendPage() {
         )}
       </section>
 
-      {anyResolved && (
-        <section className="card space-y-3 border-amber-500/30">
+      <section className="card space-y-3 border-amber-500/30">
           <h2 className="font-semibold">4. What a friend can NOT do</h2>
-          <p className="text-sm text-muted">You can answer approvals. Can you also loosen their rules? Try it.</p>
-          <button className="btn border border-amber-500/60 text-amber-200 hover:bg-amber-500/10" disabled={!isConnected || wrongChain || trying} onClick={tryChangeLimit}>
+          <p className="text-sm text-muted">A friend can answer approvals. Can they also loosen the rules, like raising the spending limit? Try it. This is a safe simulation as {friendLabel}: nothing is signed or sent.</p>
+          <button className="btn border border-amber-500/60 text-amber-200 hover:bg-amber-500/10" disabled={!asWho || trying} onClick={tryChangeLimit}>
             {trying ? "Trying…" : "Try to change their spending limit"}
           </button>
           {blocked && "reason" in blocked && (
@@ -229,7 +242,6 @@ export default function FriendPage() {
             <div className="rounded-xl border border-amber-500 bg-amber-500/10 p-3 text-sm text-amber-200">Unexpected: the resolver would accept this. Nothing was sent. Check the resolver permissions.</div>
           )}
         </section>
-      )}
     </div>
   );
 }

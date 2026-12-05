@@ -5,9 +5,10 @@ import { api } from "@/lib/api";
 import { hcsTopicUrl } from "@/lib/config";
 import { inr, recallPurchase, short } from "@/lib/format";
 import { NeedAccount } from "@/components/NeedAccount";
-import { ApprovalLine, Bubbles, VerdictBadge, RulesBadge } from "@/components/DecisionView";
+import { ApprovalLine, Bubbles, VerdictBadge, RulesBadge, useApproval } from "@/components/DecisionView";
 import { TxChip, chipsFor } from "@/components/TxChip";
 import { useFriendName } from "@/components/useFriendName";
+import { ErrorCard } from "@/components/ErrorCard";
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -41,36 +42,42 @@ function VerifyButton({ id }: { id: string }) {
   );
 }
 
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const approvalText = { PENDING: "waiting for approval", APPROVED: "approved", REFUSED: "refused" } as const;
+
+// One compact row; tap to see the reason, the debate, tx links and Verify. Pending approvals poll until answered.
 function Item({ d }: { d: AgentDecision }) {
   const friend = useFriendName();
+  const { state: approval, outcome } = useApproval(d);
   const meta = recallPurchase(d.requestId);
   const item = d.item ?? meta?.item ?? "Purchase";
   const amt = d.amountInr ?? meta?.amountInr;
   return (
-    <div className="card space-y-3">
-      <div className="flex items-start justify-between gap-3">
+    <details className="card group p-0 sm:p-0">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">{item}</div>
-          <div className="text-lg font-bold">{amt !== undefined ? inr(amt) : `${d.amountHbar} HBAR`}</div>
-          <div className="text-xs text-muted">
-            {[amt !== undefined && d.amountHbar !== undefined ? `${d.amountHbar} HBAR` : "", d.usdcOut !== undefined ? `${d.usdcOut} USDC saved` : ""].filter(Boolean).join(" · ")}
-          </div>
+          <div className="truncate text-sm font-semibold">{item} · {amt !== undefined ? inr(amt) : `${d.amountHbar} HBAR`}</div>
+          <div className="text-xs text-muted">{when(d.createdAt)}{approval ? ` · ${approvalText[approval]}` : ""}</div>
         </div>
-        <VerdictBadge decision={d.decision} />
+        <div className="flex shrink-0 items-center gap-2">
+          <VerdictBadge decision={d.decision} />
+          <span className="text-muted transition group-open:rotate-90" aria-hidden>›</span>
+        </div>
+      </summary>
+      <div className="space-y-3 border-t border-line p-4">
+        <p className="text-sm text-slate-300">{d.finalReason}</p>
+        <div className="text-xs text-muted">
+          {[d.amountHbar !== undefined ? `${d.amountHbar} HBAR` : "", d.usdcOut !== undefined ? `${d.usdcOut} USDC saved` : ""].filter(Boolean).join(" · ")}
+        </div>
+        {approval && <ApprovalLine state={approval} outcome={outcome} friend={friend} />}
+        <Bubbles d={d} />
+        <div className="flex flex-wrap gap-2">{chipsFor(d)}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <VerifyButton id={d.requestId} />
+          <RulesBadge verified={d.rulesVerified} />
+        </div>
       </div>
-      <p className="text-sm text-slate-300">{d.finalReason}</p>
-      {d.decision === "NEEDS_APPROVAL" && d.approval && <ApprovalLine state={d.approval} outcome={d.outcome} friend={friend} />}
-      <details className="rounded-xl border border-line p-3 text-sm">
-        <summary className="cursor-pointer text-muted">Show the debate</summary>
-        <div className="mt-3"><Bubbles d={d} /></div>
-      </details>
-      <div className="flex flex-wrap gap-2">{chipsFor(d)}</div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <VerifyButton id={d.requestId} />
-        <RulesBadge verified={d.rulesVerified} />
-      </div>
-      <div className="text-[11px] text-muted">{new Date(d.createdAt).toLocaleString()}</div>
-    </div>
+    </details>
   );
 }
 
@@ -80,6 +87,7 @@ function History({ name }: { name: string }) {
   const [items, setItems] = useState<AgentDecision[]>([]);
   const [log, setLog] = useState<LogEntry[] | null>(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setError("");
@@ -88,6 +96,7 @@ function History({ name }: { name: string }) {
       setStats(s);
       setItems(h);
     } catch (e) { setError((e as Error).message); }
+    setLoading(false);
   }, [name]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -120,11 +129,12 @@ function History({ name }: { name: string }) {
         ))}
       </div>
 
-      {error && <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</div>}
+      {error && <ErrorCard message={error} onRetry={() => { setLog(null); void load(); }} />}
 
       {tab === "decisions" && (
         <div className="space-y-3">
-          {items.length === 0 && !error && <div className="card text-sm text-muted">No decisions yet. Try the shop.</div>}
+          {loading && [0, 1, 2].map((i) => <div key={i} className="card h-[68px] animate-pulse" aria-hidden />)}
+          {!loading && items.length === 0 && !error && <div className="card text-sm text-muted">No decisions yet. Try the shop.</div>}
           {items.map((d) => <Item key={d.requestId} d={d} />)}
         </div>
       )}

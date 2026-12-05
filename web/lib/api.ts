@@ -10,15 +10,26 @@ import type {
 } from "@shared/types";
 import { API } from "./config";
 
+// Measured on the real server: TRADE /decide (LLM + Sepolia swap + HCS) took 22.8 s; slowest + 15 s.
+const TIMEOUT_MS = 38_000;
+
+// Every message here is shown to users as-is: no URLs, no stack traces.
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API}${path}`, init);
-  } catch {
-    throw new Error(`Cannot reach the server at ${API}. Is it running?`);
+    res = await fetch(`${API}${path}`, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (e) {
+    if ((e as Error).name === "TimeoutError")
+      throw new Error(
+        init?.method === "POST"
+          ? "This is taking longer than usual. It may still go through, so check History before you try again."
+          : "This is taking longer than usual. Please try again.",
+      );
+    throw new Error("Can't reach SecondThought right now. Check your connection and try again.");
   }
   const body = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(body.error ?? `Server error ${res.status}`);
+  if (res.status >= 500 || (!res.ok && !body.error)) throw new Error("Something went wrong on our side. Please try again.");
+  if (!res.ok) throw new Error(body.error);
   return body;
 }
 const post = (path: string, body: unknown) =>
