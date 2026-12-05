@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>SecondThought</title>
+<style>
+  body { width: 280px; margin: 0; padding: 14px; background: #0b1120; color: #e2e8f0; font: 13px system-ui, sans-serif; }
+  label { display: block; margin: 10px 0 4px; }
+  input:not([type=checkbox]) { box-sizing: border-box; width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #020617; color: #fff; }
+  button { margin-top: 12px; width: 100%; padding: 9px; border: 0; border-radius: 8px; background: #10b981; font-weight: 700; cursor: pointer; }
+</style>
+<b>SecondThought at checkout</b>
+<label><input type="checkbox" id="enabled" /> Check my orders</label>
+<label for="userEnsName">Your SecondThought name</label>
+<input id="userEnsName" />
+<label for="apiUrl">API (leave as is)</label>
+<input id="apiUrl" />
+<button id="save">Save</button>
+<p id="status" role="status"></p>
+<script src="popup.js"></script>

@@ -10,6 +10,7 @@ import { UnknownEnsUser, readApproval, readText } from "../ens/read.ts";
 import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
 import { handleMcp } from "./mcp.ts";
+import { features } from "./features.ts";
 import { demoFriendGate } from "./demo.ts";
 import { friendAnswer } from "../ens/friend.ts";
 import { HttpError, createUser } from "../ens/users.ts";
@@ -125,6 +126,7 @@ const server = createServer(async (req, res) => {
       return send(200, out);
     }
     if (req.method === "GET" && url.pathname === "/stats") return send(200, globalStats());
+    if (req.method === "GET" && url.pathname === "/features") return send(200, features());
     // Demo friend: lets a judge answer for the DEMO account without a wallet or Telegram. Still a real ENS write signed by the friend key.
     if (req.method === "POST" && parts[0] === "demo" && parts[1] === "friend" && parts[2] && (parts[3] === "APPROVED" || parts[3] === "REFUSED")) {
       const d = decisionById(parts[2]);

@@ -1,4 +1,4 @@
-// SecondThought shared contract (v11: DecisionRequest.demoCalm).
+// SecondThought shared contract (v12: feature flags, GET /features).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -188,6 +188,11 @@ export interface CreateUserResponse {
   txs: TxRef[]; // Sepolia transactions, with Etherscan links
 }
 
+// Feature flags, all OFF by default (server env FEATURE_<NAME>). GET /features.
+export const FEATURE_NAMES = ["extension", "voice", "screenshot", "yield", "telegramChat", "wrapped", "score"] as const;
+export type FeatureName = (typeof FEATURE_NAMES)[number];
+export type Features = Record<FeatureName, boolean>;
+
 // Server endpoints (base URL from env):
 // POST /decide              body DecisionRequest -> AgentDecision
 // GET  /approval/:requestId                      -> ApprovalResponse
@@ -195,6 +200,7 @@ export interface CreateUserResponse {
 // GET  /stats/:ensName                           -> UserStats
 // GET  /verify/:requestId                        -> VerifyResponse
 // GET  /log                                      -> LogEntry[]
+// GET  /features                                 -> Features
 // GET  /market/:token                            -> MarketSnapshot (404 if no signal; ?demo=1 forces +25%)
 // POST /users               body CreateUserRequest -> CreateUserResponse (400 invalid name, 409 taken, 429 rate limit)
 export const ENDPOINTS = {
@@ -204,6 +210,7 @@ export const ENDPOINTS = {
   stats: (ens: string) => `/stats/${ens}`,
   verify: (id: string) => `/verify/${id}`,
   log: "/log",
+  features: "/features",
   users: "/users",
   market: (token: string) => `/market/${token}`,
 } as const;
