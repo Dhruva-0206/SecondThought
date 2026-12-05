@@ -48,7 +48,11 @@ export default function FriendPage() {
   const { switchChain, isPending: switching } = useSwitchChain();
   const { data: wallet } = useWalletClient();
 
-  useEffect(() => { if (saved) setUser(saved); }, [saved]);
+  // A link from the shop (?user=alice.secondthought.eth) wins over this browser's own account.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("user")?.trim().toLowerCase();
+    if (q || saved) setUser(q || saved!);
+  }, [saved]);
 
   const load = useCallback(async (u: string) => {
     setLoading(true);

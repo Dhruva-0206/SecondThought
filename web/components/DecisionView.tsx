@@ -6,6 +6,8 @@ import { inr } from "@/lib/format";
 import { chipsFor } from "./TxChip";
 import { useFriendName } from "./useFriendName";
 import { useScrollIntoView } from "./Thinking";
+import { NextStep } from "./NextStep";
+import { useUser } from "./Providers";
 
 export const verdictStyle: Record<Decision, { label: string; cls: string }> = {
   ALLOW: { label: "Allowed", cls: "border-emerald-500/50 bg-emerald-500/10 text-emerald-300" },
@@ -111,6 +113,7 @@ export function Amounts({ d }: { d: AgentDecision }) {
 export function DecisionView({ d }: { d: AgentDecision }) {
   const { state: approval, outcome } = useApproval(d);
   const friend = useFriendName();
+  const { name } = useUser();
   const ref = useScrollIntoView<HTMLDivElement>();
   return (
     <div ref={ref} className="scroll-mt-28 space-y-4">
@@ -125,6 +128,7 @@ export function DecisionView({ d }: { d: AgentDecision }) {
         </div>
         <p className="text-sm">{d.finalReason}</p>
         {approval && <ApprovalLine state={approval} outcome={outcome} friend={friend} />}
+        {approval === "PENDING" && name && <NextStep user={name} friend={friend} />}
         {d.swap?.error && <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">Swap did not run: {d.swap.error}</div>}
         {d.swap?.capped && <div className="text-xs text-muted">Demo cap: the swap was limited to {d.swap.amountInEth} ETH.</div>}
         {d.swap && !d.swap.error && <div className="text-xs text-muted">Quote {d.swap.quoteOut} {d.swap.tokenOut}, minimum {d.swap.minOut} (2% slippage), received {d.swap.actualOut}.</div>}
