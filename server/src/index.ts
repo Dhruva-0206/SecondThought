@@ -5,10 +5,11 @@ import { decide } from "./decide.ts";
 import { engine } from "../agents/index.ts";
 import { log, verify } from "./verify.ts";
 import { hbarInrRate } from "./config.ts";
-import { decisionById, decisionsFor } from "./store.ts";
+import { allDecisions, decisionById, decisionsFor } from "./store.ts";
 import { UnknownEnsUser, readApproval } from "../ens/read.ts";
 import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
+import { friendAnswer } from "../ens/friend.ts";
 import { HttpError, createUser } from "../ens/users.ts";
 import { startTelegramBot } from "../telegram/bot.ts";
 import { checkDecideLimit, clientIp } from "./ratelimit.ts";
@@ -33,6 +34,20 @@ function stats(ensName: string): UserStats {
     }
   }
   return { ensName, savedTotalInr, savedTotalHbar: Math.round(savedTotalHbar * 1e4) / 1e4, savedTotalUsdc: Math.round(savedTotalUsdc * 1e6) / 1e6, decisions };
+}
+
+// Public totals for the landing page. No names, items or merchants, only counts.
+const demoBusy = new Set<string>();
+
+function globalStats() {
+  const all = allDecisions();
+  const blocked = all.filter((d) => d.decision.decision === "BLOCK_AND_SAVE");
+  return {
+    decisions: all.length,
+    purchasesBlocked: blocked.length,
+    savedInr: blocked.reduce((n, d) => n + d.amountInr, 0),
+    onChainProofs: all.filter((d) => d.decision.hcsSequence !== undefined).length,
+  };
 }
 
 function validate(b: unknown): DecisionRequest {
@@ -97,6 +112,19 @@ const server = createServer(async (req, res) => {
       await resolveAllFor(parts[1]).catch(() => undefined); // never show a stale PENDING after the friend answered
       await refreshDueCoolOffs(parts[1]).catch(() => undefined);
       return send(200, decisionsFor(parts[1]).map((d) => d.decision));
+    }
+    if (req.method === "GET" && url.pathname === "/stats") return send(200, globalStats());
+    // Demo friend: lets a judge answer for the DEMO account without a wallet or Telegram. Still a real ENS write signed by the friend key.
+    if (req.method === "POST" && parts[0] === "demo" && parts[1] === "friend" && parts[2] && (parts[3] === "APPROVED" || parts[3] === "REFUSED")) {
+      const d = decisionById(parts[2]);
+      if (!d || d.ensName !== (process.env.DEMO_USER ?? "dhruva.secondthought.eth") || d.decision.decision !== "NEEDS_APPROVAL" || d.decision.outcome)
+        return send(400, { error: "Demo friend only answers open requests of the demo account." });
+      if (demoBusy.has(parts[2])) return send(400, { error: "Already answering this request." });
+      demoBusy.add(parts[2]);
+      try {
+        const tx = await friendAnswer(d.ensName, parts[2], parts[3]);
+        return send(200, { tx, ...(await resolveApproval(parts[2], parts[3])) });
+      } finally { demoBusy.delete(parts[2]); }
     }
     if (req.method === "GET" && parts[0] === "stats" && parts[1]) return send(200, stats(parts[1]));
     if (req.method === "GET" && parts[0] === "verify" && parts[1]) {
