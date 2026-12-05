@@ -1,6 +1,7 @@
 import type {
   AgentDecision,
   ApprovalResponse,
+  CartReading,
   CoolOff,
   CreateUserResponse,
   DecisionRequest,
@@ -30,7 +31,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error("Can't reach SecondThought right now. Check your connection and try again.");
   }
   const body = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (res.status >= 500 || (!res.ok && !body.error)) throw new Error("Something went wrong on our side. Please try again.");
+  if ((res.status >= 500 && !path.startsWith("/cart")) || (!res.ok && !body.error)) throw new Error("Something went wrong on our side. Please try again.");
   if (!res.ok) throw new Error(body.error);
   return body;
 }
@@ -48,6 +49,7 @@ export const api = {
   verify: (id: string) => call<VerifyResponse>(`/verify/${id}`),
   log: () => call<LogEntry[]>("/log"),
   features: () => call<Features>("/features"),
+  readCart: (image: string) => post("/cart", { image }) as Promise<CartReading>,
   cooloffStart: (id: string) => post(`/cooloff/${id}`, {}) as Promise<CoolOff>,
   cooloffCancel: (id: string) => post(`/cooloff/${id}/cancel`, {}) as Promise<CoolOff>,
   cooloff: (id: string) => call<CoolOff>(`/cooloff/${id}`),
