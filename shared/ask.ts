@@ -6,7 +6,7 @@ export interface Ask {
 
 const UNIT: Record<string, number> = { k: 1_000, thousand: 1_000, lakh: 100_000, lakhs: 100_000, hundred: 100 };
 const NUMBER = /(?:(₹|\brs\.?|\binr\b)\s*)?(\d+(?:\.\d+)?)(?:\s*(k|thousand|lakhs?|hundred)\b)?(?:\s*(rupees?|rs\b|bucks|inr\b|₹|\/-))?/gi;
-const LEAD = /^(?:(?:hey|ok|okay|so|um+)[ ,]+)*(?:(?:should|can|may|could|shall) i (?:buy|get|order|purchase)|i (?:want|wanna|need) (?:to )?(?:buy|get|order|purchase)?|is it ok(?:ay)? to (?:buy|get|order)|buy|order|get)\b/i;
+const LEAD = /^(?:.*?\b(?:(?:should|can|may|could|shall) i (?:buy|get|order|purchase)|i (?:want|wanna|need) (?:to )?(?:buy|get|order|purchase)?|is it ok(?:ay)? to (?:buy|get|order))\b|(?:buy|order|get)\b)/i;
 
 // shortcut: prices must be spoken or typed as digits (speech recognition returns digits); word numbers are not read.
 export function parseAsk(text: string): Ask {

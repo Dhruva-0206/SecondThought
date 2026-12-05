@@ -1,4 +1,4 @@
-// SecondThought shared contract (v13: CartReading, POST /cart).
+// SecondThought shared contract (v14: telegram chat; the unbuilt yield flag removed).
 // Change only through a PR labeled `contract-change` and a message to the team.
 
 export type Decision = "ALLOW" | "BLOCK_AND_SAVE" | "NEEDS_APPROVAL";
@@ -189,7 +189,7 @@ export interface CreateUserResponse {
 }
 
 // Feature flags, all OFF by default (server env FEATURE_<NAME>). GET /features.
-export const FEATURE_NAMES = ["extension", "voice", "screenshot", "yield", "telegramChat", "wrapped", "score"] as const;
+export const FEATURE_NAMES = ["extension", "voice", "screenshot", "telegramChat", "wrapped", "score"] as const;
 export type FeatureName = (typeof FEATURE_NAMES)[number];
 export type Features = Record<FeatureName, boolean>;
 

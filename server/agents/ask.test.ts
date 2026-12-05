@@ -10,6 +10,7 @@ test.each([
   ["should I get a laptop worth 1 lakh", "laptop", 100000],
   ["should I buy this for ₹900", "this purchase", 900],
   ["I want to buy shoes that cost 1200", "shoes", 1200],
+  ["bro, honestly should I order pizza for 600", "pizza", 600],
 ])("%s", (q, item, amount) => {
   expect(parseAsk(q)).toEqual({ item, amount });
 });
