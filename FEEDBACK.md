@@ -1,32 +1,26 @@
 # Uniswap developer feedback
 
-Required for the Uniswap "Build with Uniswap" prize. We also submit the Uniswap Developer Feedback Form (https://developers.uniswap.org/hackathon-feedback) with a link to this file.
+We built SecondThought at ETHGlobal Agentic Markets 2026 to catch impulse trades before they go through. We used Uniswap v3 to read market prices on Ethereum mainnet and execute allowed trades on Sepolia.
 
-## What we built with Uniswap
-The FOMO trade guard for SecondThought, with two real Uniswap v3 integrations and no v4 hook:
-1. **Pool data as a decision input.** The server reads Uniswap v3 pools on Ethereum mainnet (`slot0()` plus `observe()` TWAP over eight 15-minute segments) and turns them into a 2-hour price change and an annualised volatility. The rule layer blocks "chasing the price" trades (price up more than 20%), and the Spend/Save agents quote the real numbers.
-2. **A real swap.** When the agents allow a trade, the server asks QuoterV2 for a quote, then calls `exactInputSingle` on SwapRouter02 on Sepolia with `amountOutMinimum` = quote minus 2%. We checked the result against the receipt: the quote and the amount received were identical (for example 23.506563 USDC quoted and received for 0.0005 ETH).
+## What we built
 
-Exact files and lines are listed in the README.
+The server reads `slot0()` and `observe()` from mainnet pools. It uses eight 15-minute windows to calculate a two-hour price change and annualised volatility. A rise above 20% triggers the price-spike rule, and the agents can cite the same readings in their explanations.
 
-## What worked well
-- The deployments table is right. Factory, SwapRouter02, QuoterV2 and WETH9 on Sepolia all had code at the documented addresses.
-- `observe()` is a free price history. Eight points of TWAP in one `eth_call`, no indexer, no API key. This made a real "price change in 2 hours" signal cheap.
-- SwapRouter02 wraps ETH for you: send `msg.value` with `tokenIn = WETH9` and it works, no separate deposit and no approval.
-- Simulating the QuoterV2 call from viem (`simulateContract`) gave an exact quote.
+When a trade passes, we simulate a QuoterV2 call in viem and submit `exactInputSingle` through SwapRouter02 with a minimum output 2% below the quote. In one hosted run, the quote and receipt both showed 0.588605 LINK for 0.001 ETH. [Sepolia receipt](https://sepolia.etherscan.io/tx/0xaf14c420895c93121218289c9ea84655f1472dc991e9eb4a70c0b5337c42e4ed) · [Contracts and source lines](README.md#uniswap-foundation--build-with-uniswap)
 
-## What was hard or unclear
-- **Sepolia prices are not real.** The Sepolia WETH/USDC pool prices ETH at about 47,000 USDC, mainnet was about 1,500 that day. Testnet pools do not move with the market, so we could not use them for a price signal and had to read mainnet pools for data and Sepolia only for execution.
-- **Finding a pool with liquidity on Sepolia.** There is no list of which Sepolia pools are liquid. We scanned `factory.getPool(WETH, token, fee)` for each token and fee tier and read `liquidity()`. Sepolia USDC cannot be minted (it is Circle's faucet), so only the ETH-to-token direction is practical for a demo.
-- **Two routers, two struct shapes.** SwapRouter02's `exactInputSingle` has no `deadline`, the original SwapRouter's does. It is easy to paste the wrong ABI, and the failure is a plain revert.
-- **QuoterV2 is not a `view` function.** It has to be called with `eth_call`/`simulateContract`, and many examples miss this.
-- **Tick maths direction.** Whether the asset is token0 or token1 flips the sign of the price move. We wrote unit tests and still got a sign wrong in the first test (the code was right, the test was not).
-- **`observe()` can revert if the pool's oracle cardinality is small.** We did not hit it on the three pools we used, but we had to design a cache and a "no signal" fallback.
+## What worked
 
-## Docs or tools we wanted
-- A Sepolia page that lists pools with liquidity and warns that prices are not market prices.
-- A short TWAP example with `observe()` in viem or ethers (token ordering, decimals, annualising).
-- A clear note on which router to use today (SwapRouter02 vs Universal Router) for a simple exact-input swap.
+- We found deployed code at the published Sepolia addresses for Factory, SwapRouter02, QuoterV2, and WETH9.
+- A single `observe()` call gave us the cumulative ticks for all eight windows. That was enough to calculate the market signal without an indexer or API key.
+- SwapRouter02 wrapped the input ETH when we passed it as `msg.value` and set `tokenIn` to WETH9. This kept the demo to one swap transaction.
 
-## Bugs we found
-None in the contracts. We did not try v4 or the Universal Router.
+## Where we got stuck and what would have helped
+
+1. **Using Sepolia prices for a market signal.** When we checked the WETH/USDC pool, it priced ETH at roughly 47,000 USDC, while mainnet was around 1,500 USDC. We moved the price reads to mainnet and kept execution on Sepolia. A note about testnet pricing in the deployment docs would have helped us make that decision earlier.
+2. **Finding a pool with liquidity.** We checked `factory.getPool(WETH, token, fee)` across tokens and fee tiers, then read each pool's `liquidity()`. We used ETH as the input so we could run the demo without sourcing test USDC first. A list of Sepolia pools with active liquidity would save builders that scan.
+3. **Choosing the swap ABI.** The original SwapRouter's `exactInputSingle` struct includes a deadline. SwapRouter02 uses a different struct shape. A side-by-side ETH-to-token example would make that distinction easier to spot. The same example could show a QuoterV2 call using viem's `simulateContract`, since the quote function is declared without `view`.
+4. **Interpreting pool ticks.** Token ordering changes the direction of the price move. Our first test expected the wrong sign. A worked TWAP example covering token ordering, decimals, and annualisation would help. We also added a cache and a fallback for unavailable observations, since `observe()` can revert when a pool has insufficient history. Our three selected pools returned the observations we needed.
+
+We tested v3 pool reads and SwapRouter02 and encountered no contract bugs in those flows.
+
+[Uniswap Developer Feedback Form](https://developers.uniswap.org/hackathon-feedback)
