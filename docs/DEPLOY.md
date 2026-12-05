@@ -1,5 +1,7 @@
 # Deploy
 
+Live: web https://secondthought-lemon.vercel.app, API https://api-production-fcf5f59c.up.railway.app (Railway project `secondthought`, service `api`; Vercel project `secondthought`).
+
 Two hosts:
 - **API server** (`server/`) on **Railway**, built from the root `Dockerfile` (`railway.json`). Any Docker host works the same way.
 - **Web app** (`web/`) on **Vercel** (`web/vercel.json`).
@@ -8,7 +10,7 @@ Everything runs on testnets: Hedera testnet and Sepolia. Never put mainnet keys 
 
 ## 1. API server on Railway
 
-1. Railway → New Project → Deploy from GitHub repo → `Dhruva-0206/SecondThought`, branch `main`.
+1. Railway → New Project → Deploy from GitHub repo → `Dhruva-0206/SecondThought`, branch `main`. Or from a local folder: `railway init`, `railway add --service api`, `railway volume add --mount-path /data`, `railway up`. In Git Bash, set `MSYS_NO_PATHCONV=1` first, or `/data` becomes a Windows path.
    Railway reads `railway.json`: Dockerfile build, health check `GET /health`.
 2. Service → Settings → Volumes → Add volume, mount path **`/data`**.
    The Dockerfile sets `DATA_DIR=/data`. Decisions, HCS openings and the Telegram chat id live there. Without the volume, every deploy forgets them, and `/verify` can no longer open old commitments.
@@ -56,7 +58,7 @@ Telegram uses long polling: **only one server may run with the bot token**. Stop
 ## 2. Web app on Vercel
 
 1. Vercel → Add New → Project → import `Dhruva-0206/SecondThought`.
-2. **Root Directory: `web`**. Leave "Include files outside the root directory" on: the app imports `../shared` and `../server/config`.
+2. **Root Directory: `web`**. From a local folder: run `vercel project update <name> --root-directory web --source-files-outside-root-directory`, then `vercel deploy --prod` from the **repo root**. `.vercelignore` keeps `.env` and `server/data` out of the upload. Leave "Include files outside the root directory" on: the app imports `../shared` and `../server/config`.
    Framework Next.js; install and build commands come from `web/vercel.json`.
 3. Environment variables (Production and Preview):
 
