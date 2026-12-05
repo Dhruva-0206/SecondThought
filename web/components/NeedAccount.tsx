@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useUser } from "./Providers";
 
-// Renders children once an account is chosen; otherwise points to Setup.
+// Renders children once an account is chosen; otherwise points to Home.
 export function NeedAccount({ children }: { children: (name: string) => ReactNode }) {
   const { name, ready } = useUser();
   if (!ready) return null;
@@ -11,7 +11,7 @@ export function NeedAccount({ children }: { children: (name: string) => ReactNod
     return (
       <div className="card space-y-3 text-center">
         <p>Pick an account first.</p>
-        <Link href="/" className="btn-primary">Go to Setup</Link>
+        <Link href="/" className="btn-primary">Go to Home</Link>
       </div>
     );
   return <>{children(name)}</>;

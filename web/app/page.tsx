@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CreateUserResponse } from "@shared/types";
 import { api } from "@/lib/api";
-import { DEMO_USER, PARENT_NAME } from "@/lib/config";
+import { DEMO_USER, PARENT_NAME, TAGLINE } from "@/lib/config";
+import { Story } from "@/components/Story";
 import { useUser } from "@/components/Providers";
 import { ProfileCard } from "@/components/ProfileCard";
 import { TxChip } from "@/components/TxChip";
@@ -47,12 +48,14 @@ export default function Setup() {
 
   return (
     <div className="space-y-8">
-      <section className="pt-2">
-        <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-          Every agent project protects you from your agent. <span className="text-emerald-400">We protect you from yourself.</span>
-        </h1>
-        <p className="mt-3 text-muted">Two AI agents argue before you spend. What you don't waste moves into savings, on-chain.</p>
-      </section>
+      <Story />
+
+      <div className="space-y-4 text-center">
+        <p className="text-lg font-bold leading-snug">
+          {TAGLINE.split(". ")[0]}. <span className="text-emerald-400">{TAGLINE.split(". ")[1]}</span>
+        </p>
+        <Link href="/judge" className="btn-primary w-full py-4 text-lg">Try it in 60 seconds →</Link>
+      </div>
 
       <StatsStrip />
 
@@ -67,7 +70,7 @@ export default function Setup() {
           </div>
         ) : (
           <div className="space-y-2">
-            <button className="btn-primary w-full py-3 text-base" onClick={useDemo}>Try it now with the demo account</button>
+            <button className="btn-ghost w-full py-3" onClick={useDemo}>Explore the shop with the demo account</button>
             <p className="text-center text-xs text-muted">{DEMO_USER} · no sign-up, no wallet</p>
           </div>
         )}

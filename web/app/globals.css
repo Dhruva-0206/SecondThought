@@ -12,3 +12,10 @@ body { color: #e6ebf5; font-family: ui-sans-serif, system-ui, -apple-system, "Se
   .btn-ghost { @apply btn border border-line text-slate-200 hover:bg-white/5; }
   .input { @apply w-full rounded-xl border border-line bg-ink px-3 py-2.5 text-sm outline-none focus:border-emerald-500; }
 }
+
+/* Landing story: the order button is covered by the stop stamp. */
+.story-stop { animation: story-stop .45s cubic-bezier(.2,1.6,.4,1) 1.1s both; }
+.story-order { animation: story-press .3s ease .7s; }
+@keyframes story-stop { from { opacity: 0; transform: scale(1.5) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes story-press { 50% { transform: scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .story-stop, .story-order { animation: none; } }
