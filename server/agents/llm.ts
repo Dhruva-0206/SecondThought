@@ -17,6 +17,7 @@ export interface LlmOutput {
   spendAgentSays: string;
   saveAgentSays: string;
   finalReason: string;
+  futureYouSays?: string; // optional: the engine falls back to the template line
   suggested: "ALLOW" | "BLOCK_AND_SAVE";
 }
 

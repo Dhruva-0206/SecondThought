@@ -80,7 +80,7 @@ describe("llm module", () => {
   it("returns undefined with no key and when the call fails", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("OPENAI_API_KEY", "");
-    const facts = { request: { kind: "PURCHASE" as const, amount: 1 }, persona: { name: "x", salaryInr: 1 }, limits: { perPurchaseLimitInr: 1, monthlyBudgetInr: 1, goalName: "g", goalAmountInr: 1, friend: "f" }, budgetLeftInr: 1, goalProgressInr: 0, flags: [], baseline: "ALLOW" as const };
+    const facts = { request: { kind: "PURCHASE" as const, amount: 1 }, persona: { name: "x", salaryInr: 1, age: 21 }, limits: { perPurchaseLimitInr: 1, monthlyBudgetInr: 1, goalName: "g", goalAmountInr: 1, friend: "f" }, budgetLeftInr: 1, goalProgressInr: 0, flags: [], baseline: "ALLOW" as const, futureValueInr: 83 };
     expect(await askLlm(facts)).toBeUndefined();
     vi.stubEnv("OPENAI_API_KEY", "test-key");
     vi.stubGlobal("fetch", async () => { throw new Error("network down"); });
@@ -114,5 +114,20 @@ describe("trade market numbers in the debate (template fallback)", () => {
     const out = await engine.decide(req, rules, { budgetLeftInr: 15000, goalProgressInr: 0, recentDecisions: [], priceChangePct: 1.2, volatility: 0.1 });
     expect(out.decision).toBe("ALLOW");
     expect(out.saveAgentSays).toContain("LINK is up 1.2% in 2 hours");
+  });
+});
+
+describe("Future You (third agent)", () => {
+  it("template fallback: one line with the grown number, for every decision", async () => {
+    for (const req of [coffee, zomato, laptop]) {
+      const r = await createEngine(async () => undefined, day).decide(req, rules, ctx);
+      expect(r.futureValue).toBe(Math.round(req.amount * 1.12 ** 39)); // demo persona age 21
+      expect(r.futureYouSays).toMatch(/^That ₹[\d,]+ is ₹[\d,]+ to me at 60\.$/);
+    }
+  });
+  it("uses the LLM line when it quotes the number", async () => {
+    const llm = async (): Promise<LlmOutput> => ({ spendAgentSays: "s", saveAgentSays: "s", finalReason: "r", suggested: "ALLOW", futureYouSays: "Coffee now, ₹21,000 less for me at 60." });
+    const r = await createEngine(llm, day).decide(coffee, rules, ctx);
+    expect(r.futureYouSays).toBe("Coffee now, ₹21,000 less for me at 60.");
   });
 });

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import type { UserRules } from "../../shared/types.ts";
 
 export interface AgentConfig {
-  persona: { name: string; salaryInr: number };
+  persona: { name: string; salaryInr: number; age: number };
   rules: UserRules;
   thresholds: {
     lowBudgetLeftPct: number;
