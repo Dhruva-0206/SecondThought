@@ -3,7 +3,7 @@
 Updated: Sat 5 Dec 2026, IST
 
 ## Done / merged
-- Repo rules (AGENTS.md), contract v10 (`shared/types.ts`), mock server (`pnpm mock`, port 8787), CI = typecheck + tests + contract test + web build.
+- Repo rules (AGENTS.md), contract v11 (`shared/types.ts`), mock server (`pnpm mock`, port 8787), CI = typecheck + tests + contract test + web build.
 - Hedera testnet: 4 accounts (USER, SPEND_AGENT, SAVE_AGENT, SAVINGS), HCS topic, `pnpm hedera:setup`, `pnpm hedera:topup`.
 - Real server (`pnpm server:dev`, port 8788): `/decide`, `/history`, `/stats`, `/approval`, `/verify`, `/log`, `/users`, `/market`, `/cooloff`.
   - Engine: rule layer + Spend/Save LLM (claude-haiku-5-5, stricter only, template fallback).
@@ -24,8 +24,9 @@ Updated: Sat 5 Dec 2026, IST
 - Proof panel on every decision (HCS commitment, ENS, tx links, "Recompute the hash now"): `web/components/ProofPanel.tsx`.
 - Live stats strip on the landing page, from public `GET /stats` (counts only).
 - Judge mode: `POST /demo/friend/:requestId/APPROVED|REFUSED` answers as the friend for the DEMO account only (`DEMO_USER`, default dhruva.secondthought.eth); buttons show in NextStep. Real ENS write, then the normal execute-on-approval.
+- Judge-mode calm market (`demoCalm`, demo account only) gives an allowed Uniswap swap; `POST /mcp` read-only MCP; `agent.mcp` ENS record.
 - ENS agent-card records on spend./save.dhruva (`pnpm ens:agentcard`): description, url, agent.endpoint, agent.verify, agent.payment.
-- Docs: README rewritten, AI_USAGE, WIN-PLAN, VIDEO-SCRIPT, SUBMISSION, OVERNIGHT-REPORT. shared/types.ts untouched (contract v10).
+- Docs: README rewritten, AI_USAGE, WIN-PLAN, VIDEO-SCRIPT, SUBMISSION, OVERNIGHT-REPORT. shared/types.ts untouched (contract v11).
 
 ## Open / next (humans)
 - Deployed: web https://secondthought-lemon.vercel.app (Vercel), API https://api-production-fcf5f59c.up.railway.app (Railway, COOLOFF_SECONDS=120). The Telegram bot runs on Railway: keep TELEGRAM_BOT_TOKEN empty locally. Steps: docs/DEPLOY.md.

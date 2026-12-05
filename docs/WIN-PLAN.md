@@ -43,3 +43,18 @@ Sources: the three prize pages on ethglobal.com/events/agenticmarkets/prizes (He
 
 Skipped: ERC-8004 / HCS-14 (needs new contracts, risky tonight), mainnet ENS (cost, deadline).
 Human tasks: record the video, submit the Uniswap feedback form, paste docs/SUBMISSION.md into the ETHGlobal form.
+
+## What past finalists and partner winners did that we lack (10 showcase pages read, ETHGlobal 2026)
+Read: CaaS (World Agent Kit 3rd), Aegis (Ledger 2nd), StableSettle (ENS winner), Stream Vaults (Ledger 4th), KicKoff (Hedera marketplace), Genie, Async Nakamoto (World pool), Aqua0 (1inch Continuity 1st), AgentGate (Hedera x402 gateway), CESTA (Arc road-trip agent).
+
+| What winners did | We have it? |
+|---|---|
+| ENS as the agent's identity AND control surface: subname per agent, records the agent reads and updates (CaaS, Aegis pins a content hash plus verdict in ENS records, StableSettle gives each agent an ENS name) | Yes: rules, hashes, approvals live in ENS. Added agent-card records. |
+| An MCP server so other agents can use the product (StableSettle, Aqua0, CESTA) | Added tonight: read-only `POST /mcp` (agent card, verify decision, stats), published as the `agent.mcp` ENS record. |
+| Limits enforced on-chain, not only in the server (StableSettle spend() gate) | No. Our caps are server-side; the friend role is on-chain. Too big for tonight. |
+| x402 pay-per-call, ERC-8004 identity, World ID, Ledger signing (CaaS, AgentGate, Aqua0, Stream Vaults) | No. Skipped: new contracts or partner SDKs, not safe tonight. |
+| A tamper-evident verify step a judge can run (Aegis) | Yes: HCS commitment plus the Proof panel. |
+| Live demo a judge can finish alone | Yes: judge mode, plus calm-market trades for an allowed Uniswap swap. |
+| Clear README that maps each partner to files | Yes. |
+
+Built from this list: the MCP endpoint (45 min). Next if time: an on-chain spend cap contract on Sepolia (several hours).
