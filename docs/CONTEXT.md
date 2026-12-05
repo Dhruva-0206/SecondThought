@@ -20,9 +20,16 @@ Updated: Sat 5 Dec 2026, IST
 - Future You: a third bubble "Future you · at 60": amount × 1.12^(60 − age), one line from the LLM with a template fallback. Part of promptHash (`server/agents/future.ts`, prompts/future.md).
 - Cooling-off: on a blocked purchase, "Buy anyway after cooling-off" creates a Hedera scheduled payment (wait_for_expiry, COOLOFF_SECONDS, default 86400, demo 120). Countdown, HashScan link, "Cancel, I changed my mind" (ScheduleDelete). Start/cancel logged on HCS. The saved USDC stays locked; buying anyway pays from the wallet.
 
-## Open / next
-- Deployed: web https://secondthought-lemon.vercel.app (Vercel, root web/), API https://api-production-fcf5f59c.up.railway.app (Railway, Dockerfile, volume /data, COOLOFF_SECONDS=120). The Telegram bot runs there: start a local server with TELEGRAM_BOT_TOKEN empty. Steps: docs/DEPLOY.md.
-- README sections, AI_USAGE (#21), demo video.
+## Overnight pass (Dec 5, branch shantanu/overnight)
+- Proof panel on every decision (HCS commitment, ENS, tx links, "Recompute the hash now"): `web/components/ProofPanel.tsx`.
+- Live stats strip on the landing page, from public `GET /stats` (counts only).
+- Judge mode: `POST /demo/friend/:requestId/APPROVED|REFUSED` answers as the friend for the DEMO account only (`DEMO_USER`, default dhruva.secondthought.eth); buttons show in NextStep. Real ENS write, then the normal execute-on-approval.
+- ENS agent-card records on spend./save.dhruva (`pnpm ens:agentcard`): description, url, agent.endpoint, agent.verify, agent.payment.
+- Docs: README rewritten, AI_USAGE, WIN-PLAN, VIDEO-SCRIPT, SUBMISSION, OVERNIGHT-REPORT. shared/types.ts untouched (contract v10).
+
+## Open / next (humans)
+- Deployed: web https://secondthought-lemon.vercel.app (Vercel), API https://api-production-fcf5f59c.up.railway.app (Railway, COOLOFF_SECONDS=120). The Telegram bot runs on Railway: keep TELEGRAM_BOT_TOKEN empty locally. Steps: docs/DEPLOY.md.
+- Record the video (docs/VIDEO-SCRIPT.md), submit the Uniswap feedback form, paste docs/SUBMISSION.md into the ETHGlobal form, tap through Telegram approval once.
 
 ## Key facts for all AIs
 - `amount` is always INR. Server converts with `HBAR_INR_RATE` (demo rate 100).
