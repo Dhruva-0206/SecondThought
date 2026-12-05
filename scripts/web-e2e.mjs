@@ -62,6 +62,8 @@ await a.waitForSelector("text=Rules verified", { timeout: 150000 });
 await shot(a, "01-setup-created");
 step("setup: demo account profile");
 await a.getByText("Use demo account").click();
+await a.waitForURL(//shop/, { timeout: 30000 }); // the demo button goes straight to the shop
+await a.goto(`${WEB}/`, { waitUntil: "networkidle" });
 await a.waitForSelector("text=Rules verified", { timeout: 60000 });
 await a.waitForTimeout(1500);
 await shot(a, "02-setup-demo-profile");

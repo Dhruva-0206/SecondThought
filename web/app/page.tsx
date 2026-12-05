@@ -89,7 +89,7 @@ export default function Setup() {
             <button className="btn-ghost" disabled={busy || input.trim().length < 3} onClick={create}>
               {busy ? "Minting your agents on Sepolia…" : "Create my agents"}
             </button>
-            {name && name !== DEMO_USER && <button className="btn-ghost" onClick={useDemo}>Use the demo account</button>}
+            {name && name !== DEMO_USER && <button className="btn-ghost" onClick={useDemo}>Use demo account</button>}
           </div>
           {busy && <p className="text-xs text-muted">This writes your ENS records on-chain and takes about 15 seconds.</p>}
           {error && <ErrorCard message={error} onRetry={create} />}
