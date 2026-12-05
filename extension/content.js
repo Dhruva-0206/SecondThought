@@ -60,7 +60,7 @@
       firstPrice("#corePriceDisplay_desktop_feature_div .a-offscreen, #corePrice_feature_div .a-offscreen, #corePriceDisplay_mobile_feature_div .a-offscreen, .Nx9bqj.CxhGGd, ._30jeq3._16Jk6d") ??
       P.findTotal(document.body.innerText) ??
       firstPrice(".grand-total-price, .a-price .a-offscreen");
-    return { merchant, item: (title || `${merchant} order`).replace(/\s+/g, " ").slice(0, 120), amount };
+    return { merchant, item: (title || `${merchant} order`).replace(/\s+/g, " ").replace(/ ?(\.\.\.|…) ?more$/i, "").slice(0, 120), amount };
   }
 
   // Text only (never innerHTML): item names and server text end up on someone else's page.
