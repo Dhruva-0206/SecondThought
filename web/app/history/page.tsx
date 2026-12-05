@@ -8,6 +8,7 @@ import { NeedAccount } from "@/components/NeedAccount";
 import { ApprovalLine, Bubbles, VerdictBadge, RulesBadge } from "@/components/DecisionView";
 import { TxChip, chipsFor } from "@/components/TxChip";
 import { useFriendName } from "@/components/useFriendName";
+import { ErrorCard } from "@/components/ErrorCard";
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -120,7 +121,7 @@ function History({ name }: { name: string }) {
         ))}
       </div>
 
-      {error && <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</div>}
+      {error && <ErrorCard message={error} onRetry={() => { setLog(null); void load(); }} />}
 
       {tab === "decisions" && (
         <div className="space-y-3">

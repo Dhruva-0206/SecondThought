@@ -7,6 +7,7 @@ import { NeedAccount } from "@/components/NeedAccount";
 import { DecisionView } from "@/components/DecisionView";
 import { MarketCard } from "@/components/MarketCard";
 import { Thinking } from "@/components/Thinking";
+import { ErrorCard } from "@/components/ErrorCard";
 
 // Swaps run on Sepolia (Uniswap v3): the server wallet sells ETH. These are the tokens with a liquid pool.
 const buyTokens = ["LINK", "UNI", "USDC", "DAI"];
@@ -58,7 +59,7 @@ function Trade({ name }: { name: string }) {
         <p className="text-sm text-muted">Impulse trading gets the same second thought as impulse shopping. Allowed trades are real Uniswap v3 swaps on Sepolia.</p>
       </div>
 
-      {market ? <MarketCard m={market} /> : marketError ? <div className="card text-sm text-muted">No market signal right now ({marketError}). The agents decide without it.</div> : <div className="card animate-pulse text-sm text-muted">Reading the Uniswap v3 pool on Ethereum mainnet…</div>}
+      {market ? <MarketCard m={market} /> : marketError ? <div className="card text-sm text-muted">No live market signal right now. Your agents will decide without it.</div> : <div className="card animate-pulse text-sm text-muted">Reading the Uniswap v3 pool on Ethereum mainnet…</div>}
 
       <div className="card space-y-4">
         <div className="grid grid-cols-2 gap-3">
@@ -80,7 +81,7 @@ function Trade({ name }: { name: string }) {
       </div>
 
       {busy && <Thinking />}
-      {error && <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</div>}
+      {error && <ErrorCard message={error} onRetry={go} />}
       {result && (
         <>
           {result.market && <MarketCard m={result.market} title="What the agents saw" />}

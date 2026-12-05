@@ -10,6 +10,7 @@ import { nodeOf, publicClient, readText } from "@/lib/ens";
 import { inr, recallPurchase } from "@/lib/format";
 import { useUser } from "@/components/Providers";
 import { TxChip } from "@/components/TxChip";
+import { ErrorCard } from "@/components/ErrorCard";
 import { etherscanTx } from "@/lib/ens";
 
 const abi = parseAbi(["function setText(bytes32 node, string key, string value)"]);
@@ -157,12 +158,12 @@ export default function FriendPage() {
           <button className="btn-ghost" onClick={() => load(user)} disabled={loading}>{loading ? "…" : "Reload"}</button>
         </div>
         {friendName && <p className="text-xs text-muted">Their friend on ENS: {friendName}</p>}
-        {loadError && <p className="text-sm text-rose-300">{loadError}</p>}
+        {loadError && <ErrorCard message={loadError} onRetry={() => load(user)} />}
       </section>
 
       <section className="space-y-3">
         <h2 className="font-semibold">3. Waiting for you ({pending.length})</h2>
-        {pending.length === 0 && !loading && <div className="card text-sm text-muted">Nothing is waiting. Ask {user} to try buying the laptop in the shop.</div>}
+        {pending.length === 0 && !loading && !loadError && <div className="card text-sm text-muted">Nothing is waiting. Ask {user} to try buying the laptop in the shop.</div>}
         {pending.map(({ d }) => {
           const meta = recallPurchase(d.requestId);
           const item = d.item ?? meta?.item ?? "a purchase";

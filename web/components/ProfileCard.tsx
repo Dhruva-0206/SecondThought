@@ -36,8 +36,8 @@ export function ProfileCard({ name }: { name: string }) {
           ]);
           if (user.role === "user") { if (!stop) setData({ user, spend, save }); return; }
           if (attempt === 19 && !stop) setError(`${name} has no SecondThought records on ENS.`);
-        } catch (e) {
-          if (attempt === 19 && !stop) setError((e as Error).message.split("\n")[0]);
+        } catch {
+          if (attempt === 19 && !stop) setError(`Couldn't read ${name} from ENS right now.`);
         }
         await new Promise((r) => setTimeout(r, 2500));
       }

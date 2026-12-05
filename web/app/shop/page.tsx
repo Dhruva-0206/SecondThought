@@ -6,6 +6,7 @@ import { inr, rememberPurchase } from "@/lib/format";
 import { NeedAccount } from "@/components/NeedAccount";
 import { DecisionView } from "@/components/DecisionView";
 import { Thinking } from "@/components/Thinking";
+import { ErrorCard } from "@/components/ErrorCard";
 
 const items = [
   { name: "Coffee", price: 250, merchant: "Corner Cafe", icon: "☕" },
@@ -19,18 +20,18 @@ const items = [
 function Shop({ name }: { name: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<AgentDecision | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ msg: string; it: (typeof items)[number] } | null>(null);
 
   async function buy(it: (typeof items)[number]) {
     setBusy(it.name);
     setResult(null);
-    setError("");
+    setError(null);
     try {
       const d = await api.decide({ kind: "PURCHASE", userEnsName: name, amount: it.price, item: it.name, merchant: it.merchant });
       rememberPurchase(d.requestId, { item: it.name, amountInr: it.price });
       setResult(d);
     } catch (e) {
-      setError((e as Error).message);
+      setError({ msg: (e as Error).message, it });
     } finally {
       setBusy(null);
     }
@@ -57,7 +58,7 @@ function Shop({ name }: { name: string }) {
         ))}
       </div>
       {busy && <Thinking />}
-      {error && <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</div>}
+      {error && <ErrorCard message={error.msg} onRetry={() => buy(error.it)} />}
       {result && <DecisionView key={result.requestId} d={result} />}
     </div>
   );

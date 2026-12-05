@@ -7,6 +7,7 @@ import { DEMO_USER, PARENT_NAME } from "@/lib/config";
 import { useUser } from "@/components/Providers";
 import { ProfileCard } from "@/components/ProfileCard";
 import { TxChip } from "@/components/TxChip";
+import { ErrorCard } from "@/components/ErrorCard";
 
 const steps = [
   ["1", "Create your agents", "A Spend agent and a Save agent get their own ENS names and public rules."],
@@ -74,7 +75,7 @@ export default function Setup() {
             {busy ? "Minting your agents on Sepolia…" : "Create my agents"}
           </button>
           {busy && <p className="text-xs text-muted">This writes your ENS records on-chain and takes about 15 seconds.</p>}
-          {error && <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">{error}</p>}
+          {error && <ErrorCard message={error} onRetry={create} />}
         </div>
         <div className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
         <button className="btn-ghost w-full sm:w-auto" onClick={() => { setCreated(null); setName(DEMO_USER); }}>
