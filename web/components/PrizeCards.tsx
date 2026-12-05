@@ -9,7 +9,8 @@ const prizes = [
     track: "Smartest DeFi Agent",
     used: "Agent decisions move real testnet money: HBAR payments, a SaucerSwap V2 swap into USDC savings, scheduled transactions for cooling-off, and a hashed commitment per decision on HCS.",
     proofs: [
-      ["SaucerSwap savings swap · HashScan", "https://hashscan.io/testnet/transaction/0.0.11729770-1796466950-619606679"],
+      ["SaucerSwap savings swap · HashScan", "https://hashscan.io/testnet/transaction/0.0.11729770-1796497126-784554094"],
+      ["Cooling-off schedule, executed · HashScan", "https://hashscan.io/testnet/schedule/0.0.11750250"],
       ["HCS audit topic", hcsTopicUrl],
     ],
     paths: ["server/hedera/saucerswap.ts", "server/hedera/schedule.ts", "server/hedera/hcs.ts"],
@@ -20,6 +21,7 @@ const prizes = [
     used: "Every user and both agents are ENS names. Rules, rules hash, prompt hash and score are text records. Our resolver lets the friend write approval records and nothing else.",
     proofs: [
       [`${DEMO_USER} · live ENS records`, ensRecordsUrl(DEMO_USER)],
+      ["Friend's approval record · Etherscan", "https://sepolia.etherscan.io/tx/0xb30f9e2b243c894061f81b706117baa041b88fe981934ff7cc0c77fcf877cb73"],
       ["Our resolver · Etherscan", `https://sepolia.etherscan.io/address/${RESOLVER}`],
     ],
     paths: ["contracts/SecondThoughtResolver.sol", "server/ens/read.ts", "server/ens/roletest.ts"],
@@ -29,7 +31,7 @@ const prizes = [
     track: "Build with Uniswap",
     used: "Mainnet v3 pools give the 2-hour TWAP change and volatility that block a trade. An allowed trade runs a real QuoterV2 + SwapRouter02 swap on Sepolia with 2% slippage protection.",
     proofs: [
-      ["Swap on Sepolia · Etherscan", "https://sepolia.etherscan.io/tx/0xaf14c420895c93121218289c9ea84655f1472dc991e9eb4a70c0b5337c42e4ed"],
+      ["Swap on Sepolia · Etherscan", "https://sepolia.etherscan.io/tx/0xf1f4aaa3fae5fd1327b705ce8be14b5e28941177fecc87d4206f487bc3635a74"],
       ["Developer feedback (FEEDBACK.md)", code("FEEDBACK.md")],
     ],
     paths: ["server/uniswap/market.ts", "server/uniswap/swap.ts"],
