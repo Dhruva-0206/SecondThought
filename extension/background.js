@@ -6,7 +6,7 @@ async function call(path, body) {
   const { apiUrl } = await settings();
   const res = await fetch(`${apiUrl.replace(/\/$/, "")}${path}`, {
     ...(body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(38_000),
+    signal: AbortSignal.timeout(90_000), // a friend answer waits for a Sepolia block
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(res.status < 500 && json.error ? json.error : "Something went wrong on our side.");
