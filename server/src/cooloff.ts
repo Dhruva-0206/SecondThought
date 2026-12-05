@@ -11,6 +11,7 @@ import { promptHash } from "../agents/index.ts";
 import { configRulesHash, inrToHbar } from "./config.ts";
 import { clients } from "./decide.ts";
 import { addOpening, decisionById, decisionsFor, getOpening, patchDecision } from "./store.ts";
+import { scheduleScore } from "./score.ts";
 
 const DEFAULT_SECONDS = 86_400;
 // Hedera allows a schedule to wait at most 62 days; under a minute is not a cooling-off.
@@ -37,7 +38,7 @@ async function logHcs(requestId: string, event: "COOLOFF_START" | "COOLOFF_CANCE
 }
 
 function save(requestId: string, c: CoolOff): CoolOff {
-  patchDecision(requestId, (s) => { s.decision.cooloff = c; });
+  patchDecision(requestId, (s) => { s.decision.cooloff = c; scheduleScore(s.ensName); });
   return c;
 }
 

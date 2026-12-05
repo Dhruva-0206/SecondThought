@@ -10,6 +10,7 @@ import { promptHash } from "../agents/index.ts";
 import { readApproval } from "../ens/read.ts";
 import { canSwap, inrToEth, swapEthForToken } from "../uniswap/swap.ts";
 import { clients } from "./decide.ts";
+import { scheduleScore } from "./score.ts";
 import { updateFriendMessage } from "../telegram/client.ts";
 import { inrToHbar } from "./config.ts";
 import { addOpening, decisionById, decisionsFor, getOpening, patchDecision, type StoredDecision } from "./store.ts";
@@ -90,6 +91,7 @@ export async function resolveApproval(requestId: string, knownState?: ApprovalSt
     const outcome: ApprovalOutcome = { result: "REFUSED", txs: [], note: "Your friend refused. Nothing moved." };
     patchDecision(requestId, (s) => { s.decision.approval = "REFUSED"; s.decision.outcome = outcome; });
     void updateFriendMessage(requestId);
+    scheduleScore(d.ensName);
     return { state, outcome };
   }
 
@@ -108,7 +110,7 @@ export async function resolveApproval(requestId: string, knownState?: ApprovalSt
       .then((o) => {
         // A failure before anything moved can be retried on the next poll.
         if (o.result === "FAILED") patchDecision(requestId, (s) => { s.executing = false; });
-        else void updateFriendMessage(requestId);
+        else { void updateFriendMessage(requestId); scheduleScore(d.ensName); }
         return o;
       })
       .finally(() => { inflight.delete(requestId); });
