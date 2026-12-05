@@ -11,6 +11,7 @@ import { getMarket } from "../uniswap/market.ts";
 import { resolveAllFor, resolveApproval } from "./approval.ts";
 import { HttpError, createUser } from "../ens/users.ts";
 import { startTelegramBot } from "../telegram/bot.ts";
+import { checkDecideLimit, clientIp } from "./ratelimit.ts";
 import { cancelCoolOff, refreshCoolOff, refreshDueCoolOffs, startCoolOff } from "./cooloff.ts";
 
 if (typeof process.loadEnvFile === "function") {
@@ -44,7 +45,7 @@ function validate(b: unknown): DecisionRequest {
 
 const server = createServer(async (req, res) => {
   // Only the web app's origin(s) may call the API from a browser. WEB_ORIGIN is a comma-separated list.
-  const allowed = (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",").map((o) => o.trim());
+  const allowed = (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",").map((o) => o.trim().replace(/\/$/, ""));
   const origin = req.headers.origin;
   if (origin && allowed.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
@@ -57,11 +58,13 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
   try {
+    if (req.method === "GET" && url.pathname === "/health") return send(200, { ok: true }); // host health check
     if (req.method === "POST" && url.pathname === "/decide") {
       let body = "";
       for await (const chunk of req) body += chunk;
       let parsed: DecisionRequest;
       try { parsed = validate(JSON.parse(body)); } catch (e) { return send(400, { error: (e as Error).message }); }
+      checkDecideLimit(clientIp(req.headers["x-forwarded-for"], req.socket.remoteAddress));
       return send(200, await decide(engine, parsed));
     }
     if (req.method === "GET" && parts[0] === "approval" && parts[1]) {
@@ -88,8 +91,7 @@ const server = createServer(async (req, res) => {
       for await (const chunk of req) body += chunk;
       let name: unknown;
       try { name = (JSON.parse(body) as { name?: unknown }).name; } catch { return send(400, { error: "body must be JSON {\"name\": \"...\"}" }); }
-      const ip = String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "unknown").split(",")[0].trim();
-      return send(200, await createUser(name, ip));
+      return send(200, await createUser(name, clientIp(req.headers["x-forwarded-for"], req.socket.remoteAddress)));
     }
     if (req.method === "GET" && parts[0] === "history" && parts[1]) {
       await resolveAllFor(parts[1]).catch(() => undefined); // never show a stale PENDING after the friend answered
@@ -112,7 +114,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-const port = Number(process.env.SERVER_PORT ?? 8788);
+const port = Number(process.env.PORT ?? process.env.SERVER_PORT ?? 8788); // hosts like Railway set PORT
 hbarInrRate(); // fail fast if the rate is missing
 server.listen(port, () => console.log(`real server on http://localhost:${port}`));
 startTelegramBot();

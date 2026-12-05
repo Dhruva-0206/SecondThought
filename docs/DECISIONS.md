@@ -24,3 +24,4 @@
 - 2026-12-05 — Future You: amount × 1.12^(60 − age) as one extra line from the LLM (template fallback); its prompt is part of promptHash so ENS still proves which prompts ran.
 - 2026-12-05 — Cooling-off: a Hedera scheduled transaction with wait_for_expiry (not a server timer), so the payment runs even if the server is down and only the user's key can cancel it; start/cancel go to HCS. The saved USDC stays locked; buying anyway pays from the wallet.
 - 2026-12-05 — Auto top-up: before a USER payment, refill USER from the operator if it is under 30 HBAR, so the demo never fails on INSUFFICIENT_PAYER_BALANCE.
+- 2026-12-05 — Hosting: API on Railway from a Dockerfile (tsx runtime, JSON store on a volume via DATA_DIR), web on Vercel; one API instance because rate limits and the Telegram long poll live in memory.
