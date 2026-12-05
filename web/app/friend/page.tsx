@@ -11,6 +11,7 @@ import { inr, recallPurchase } from "@/lib/format";
 import { useUser } from "@/components/Providers";
 import { TxChip } from "@/components/TxChip";
 import { ErrorCard } from "@/components/ErrorCard";
+import { ScoreCard } from "@/components/ScoreCard";
 import { etherscanTx } from "@/lib/ens";
 
 const abi = parseAbi(["function setText(bytes32 node, string key, string value)"]);
@@ -172,6 +173,8 @@ export default function FriendPage() {
         {friendName && <p className="text-xs text-muted">Their friend on ENS: {friendName}</p>}
         {loadError && <ErrorCard message={loadError} onRetry={() => load(user)} />}
       </section>
+
+      <ScoreCard user={user} />
 
       <section className="space-y-3">
         <h2 className="font-semibold">3. Waiting for you ({pending.length})</h2>

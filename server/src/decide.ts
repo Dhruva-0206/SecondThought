@@ -14,6 +14,7 @@ import { canSwap, inrToEth, swapEthForToken } from "../uniswap/swap.ts";
 import { addDecision, addOpening, decisionsFor } from "./store.ts";
 import { notifyFriend } from "../telegram/client.ts";
 import { ensureUserFunds } from "../hedera/funds.ts";
+import { scheduleScore } from "./score.ts";
 
 let userClient: ReturnType<typeof clientFor>;
 let saveClient: ReturnType<typeof clientFor>;
@@ -157,5 +158,6 @@ export async function decide(engine: AgentEngine, req: DecisionRequest): Promise
   };
   addDecision({ ensName: req.userEnsName, amountInr: req.amount, kind: req.kind, category: categoryOf(req), tokenIn: req.tokenIn, tokenOut: req.tokenOut, decision: result });
   notifyFriend(req.userEnsName, result);
+  scheduleScore(req.userEnsName);
   return result;
 }

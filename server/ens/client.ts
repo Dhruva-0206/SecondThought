@@ -41,8 +41,13 @@ export function resolverAddress(): Address {
 export const artifact = (): { abi: Abi; bytecode: Hex } =>
   JSON.parse(readFileSync(new URL("../../contracts/artifacts/SecondThoughtResolver.json", import.meta.url), "utf8"));
 
-// All sends of one process go through one queue, so concurrent requests never reuse a nonce.
-let queue: Promise<unknown> = Promise.resolve();
+// One queue per key, so concurrent requests never reuse a nonce, and a server write never delays the friend's answer.
+const queues: Record<Role, Promise<unknown>> = { SERVER: Promise.resolve(), FRIEND: Promise.resolve() };
+function enqueue<T>(role: Role, run: () => Promise<T>): Promise<T> {
+  const p = queues[role].then(run, run);
+  queues[role] = p.catch(() => undefined);
+  return p;
+}
 export function send(
   role: Role,
   call: { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint },
@@ -55,9 +60,7 @@ export function send(
     if (receipt.status !== "success") throw new Error(`transaction reverted: ${hash}`);
     return { chain: "sepolia", kind: "ENS", txId: hash, url: etherscanTx(hash) };
   };
-  const p = queue.then(run, run);
-  queue = p.catch(() => undefined);
-  return p;
+  return enqueue(role, run);
 }
 
 export async function deployResolver(): Promise<{ address: Address; tx: TxRef }> {
@@ -69,9 +72,7 @@ export async function deployResolver(): Promise<{ address: Address; tx: TxRef }>
     if (receipt.status !== "success" || !receipt.contractAddress) throw new Error(`deploy failed: ${hash}`);
     return { address: receipt.contractAddress, tx: { chain: "sepolia", kind: "ENS", txId: hash, url: etherscanTx(hash) } as TxRef };
   };
-  const p = queue.then(run, run);
-  queue = p.catch(() => undefined);
-  return p;
+  return enqueue("SERVER", run);
 }
 
 export async function sendEth(to: Address, wei: bigint): Promise<TxRef> {
@@ -81,9 +82,7 @@ export async function sendEth(to: Address, wei: bigint): Promise<TxRef> {
     await publicClient().waitForTransactionReceipt({ hash });
     return { chain: "sepolia", kind: "ENS", txId: hash, url: etherscanTx(hash) };
   };
-  const p = queue.then(run, run);
-  queue = p.catch(() => undefined);
-  return p;
+  return enqueue("SERVER", run);
 }
 
 export async function ethBalance(a: Address): Promise<number> {
