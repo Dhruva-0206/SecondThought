@@ -20,3 +20,7 @@
 - 2026-12-04 — Users get subnames under our parent (`<name>.secondthought.eth`); the app resolves rules and approvals live from ENS, no hard-coded values. rulesHash + promptHash in text records are enough for now; ENSIP-25 / ERC-8004 later.
 - 2026-12-04 — Key demo moment: the friend refuses, then FAILS to edit any other record (`pnpm ens:roletest`).
 - 2026-12-04 — Self-serve users are custodial: the server pays gas and owns the subnames, the visitor needs no wallet — listed under Known limits.
+- 2026-12-05 — Telegram friend approval: a bot with Approve / Refuse buttons writes the answer to ENS with the friend key, so the ENS record stays the single source of truth; long polling over plain fetch (no SDK, no webhook, no public URL needed). The bot edits its message when a later retry finishes.
+- 2026-12-05 — Future You: amount × 1.12^(60 − age) as one extra line from the LLM (template fallback); its prompt is part of promptHash so ENS still proves which prompts ran.
+- 2026-12-05 — Cooling-off: a Hedera scheduled transaction with wait_for_expiry (not a server timer), so the payment runs even if the server is down and only the user's key can cancel it; start/cancel go to HCS. The saved USDC stays locked; buying anyway pays from the wallet.
+- 2026-12-05 — Auto top-up: before a USER payment, refill USER from the operator if it is under 30 HBAR, so the demo never fails on INSUFFICIENT_PAYER_BALANCE.
