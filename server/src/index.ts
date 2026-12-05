@@ -45,7 +45,7 @@ function validate(b: unknown): DecisionRequest {
 
 const server = createServer(async (req, res) => {
   // Only the web app's origin(s) may call the API from a browser. WEB_ORIGIN is a comma-separated list.
-  const allowed = (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",").map((o) => o.trim());
+  const allowed = (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",").map((o) => o.trim().replace(/\/$/, ""));
   const origin = req.headers.origin;
   if (origin && allowed.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
@@ -113,7 +113,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-const port = Number(process.env.SERVER_PORT ?? 8788);
+const port = Number(process.env.PORT ?? process.env.SERVER_PORT ?? 8788); // hosts like Railway set PORT
 hbarInrRate(); // fail fast if the rate is missing
 server.listen(port, () => console.log(`real server on http://localhost:${port}`));
 startTelegramBot();
