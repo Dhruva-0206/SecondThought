@@ -11,7 +11,8 @@ export interface Wrapped {
 
 export function wrappedOf(history: AgentDecision[]): Wrapped {
   // Trades are not "purchases": the card is about shopping that was stopped.
-  const blocked = history.filter((d) => d.decision === "BLOCK_AND_SAVE" && !d.item?.startsWith("Trade "));
+  // One bought anyway after the cooling-off was spent after all, so it does not count.
+  const blocked = history.filter((d) => d.decision === "BLOCK_AND_SAVE" && d.cooloff?.state !== "EXECUTED" && !d.item?.startsWith("Trade "));
   const sum = (f: (d: AgentDecision) => number) => Math.round(blocked.reduce((n, d) => n + f(d), 0));
   const top = blocked.reduce<AgentDecision | undefined>((a, d) => ((d.amountInr ?? 0) > (a?.amountInr ?? 0) ? d : a), undefined);
   return {

@@ -16,11 +16,17 @@ export function learnFriendChatId(chatId: string): void {
 }
 
 export async function tg<T = unknown>(method: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(`https://api.telegram.org/bot${token()}/${method}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
+  const call = () =>
+    fetch(`https://api.telegram.org/bot${token()}/${method}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+  // The host sometimes fails to reach Telegram ("fetch failed"): try once more. getUpdates has its own loop.
+  const res = await call().catch((e) => {
+    if (!(e instanceof TypeError) || method === "getUpdates") throw e;
+    return call();
   });
   const json = (await res.json().catch(() => ({}))) as { ok?: boolean; result?: T; description?: string };
   // Never include the URL in errors: it contains the bot token.

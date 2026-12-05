@@ -15,6 +15,10 @@ test.each([
   expect(parseAsk(q)).toEqual({ item, amount });
 });
 
+test.each(["should I buy 2 pizzas", "should I buy an iPhone 15?"])("a count or model number is not a price: %s", (q) => {
+  expect(parseAsk(q).amount).toBeUndefined();
+});
+
 test("no price said", () => {
   expect(parseAsk("Should I buy this?")).toEqual({ item: "this purchase" });
 });

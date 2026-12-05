@@ -23,6 +23,7 @@ We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We bui
 |---|---|
 | Planning and interfaces | The [project spec](docs/SPEC.md), [decision log](docs/DECISIONS.md), [shared API types](shared/types.ts), and [mock API](server/mock/). |
 | Decision engine | The [spending and trading rules](server/agents/rules.ts), [LLM integration](server/agents/llm.ts), and [Spend, Save and Future You prompts](server/agents/prompts/). |
+| Checkout extension and new inputs | The [Chrome extension](extension/), [voice](web/components/Voice.tsx), [cart screenshot reading](server/agents/cart.ts) and [Telegram chat](server/telegram/chat.ts), built with Claude Code in an unattended night session on 5 Dec from the [feature brief](docs/prompts/overnight-wow.md). |
 | API and Hedera | The [decision and approval handlers](server/src/), [Hedera payments, swaps, schedules and audit log](server/hedera/), [Telegram bot](server/telegram/), and [deployment setup](docs/DEPLOY.md). |
 | Web and ENS | The [Setup, Shop, Trade, Friend and History pages](web/app/), [ENS record handling](server/ens/), and [ENS permission checks](server/ens/roletest.ts). |
 | Market data and trade execution | The [Uniswap mainnet pool reads](server/uniswap/market.ts) and [Sepolia swap code](server/uniswap/swap.ts). |

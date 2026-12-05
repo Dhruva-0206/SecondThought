@@ -1,7 +1,6 @@
 // Chat with the bot: "should I buy X for ₹Y?" -> the normal decision, with the Future You line and proof links. Flag: telegramChat.
 import { parseAsk } from "../../shared/ask.ts";
 import type { AgentDecision, DecisionRequest } from "../../shared/types.ts";
-import { hourlyLimiter } from "../src/ratelimit.ts";
 
 export interface ChatDeps {
   user: string; // whose rules and wallet the chat uses
@@ -35,7 +34,7 @@ export function answerText(d: AgentDecision, deps: Pick<ChatDeps, "user" | "webU
   ].filter(Boolean).join("\n");
 }
 
-export function createChat(deps: ChatDeps, limit = hourlyLimiter(6, 30)) {
+export function createChat(deps: ChatDeps, limit: (chatId: string) => void) {
   const busy = new Set<number>();
   return async (chatId: number, text: string): Promise<void> => {
     const ask = parseAsk(text);
