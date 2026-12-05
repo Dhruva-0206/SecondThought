@@ -32,6 +32,8 @@ export function addDecision(d: StoredDecision): void {
   writeFileSync(file(), JSON.stringify([d, ...load()], null, 2));
 }
 
+export const allDecisions = (): StoredDecision[] => load();
+
 export const decisionsFor = (ensName: string): StoredDecision[] =>
   load().filter((d) => d.ensName === ensName);
 

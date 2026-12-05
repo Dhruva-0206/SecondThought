@@ -29,7 +29,8 @@
     "web:build": "pnpm --filter web build",
     "web:e2e": "node scripts/web-e2e.mjs",
     "uniswap:check": "tsx server/uniswap/check.ts",
-    "ens:refresh": "tsx server/ens/refresh.ts"
+    "ens:refresh": "tsx server/ens/refresh.ts",
+    "ens:agentcard": "tsx server/ens/agentcard.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

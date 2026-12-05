@@ -159,6 +159,28 @@ We read Ethereum mainnet v3 pools to see whether the price has jumped or become 
 
 The server quotes with QuoterV2, applies a 2% slippage tolerance, and calls SwapRouter02's `exactInputSingle`. Each swap is capped at 0.005 ETH. [Uniswap developer feedback](FEEDBACK.md)
 
+## Judge mode, proof and measured results
+- **No wallet needed:** on the demo account, the Laptop purchase shows "Approve as friend" buttons (a real ENS write signed by the friend key; the server then pays once).
+- **Proof panel:** every decision has "Proof · verify this decision" with its HCS commitment, ENS record and transaction links, and a button that recomputes the hash.
+- **ENS agent card:** `spend.` and `save.` names publish `description`, `url`, `agent.endpoint`, `agent.verify` and `agent.payment` records (`pnpm ens:agentcard`).
+
+Measured on the live API, 5 Dec 2026:
+
+| Action | Time |
+|---|---|
+| Coffee, ALLOW with a real HBAR payment | 4.7 s |
+| Blocked purchase with SaucerSwap swap into savings | 5.8 to 9.5 s |
+| Blocked trade (Demo mode) with swap into savings | 7.5 s |
+| Over-limit purchase, NEEDS_APPROVAL and HCS commitment | 6.5 to 6.9 s |
+| Demo friend approve, ENS write then payment | 15.2 s |
+| Cooling-off (120 s), executed after the due time | 4 s later |
+
+## Known limits
+- Testnets only. Demo rates `HBAR_INR_RATE=100`, `ETH_INR_RATE=600000`. Caps: 20 HBAR per payment, 0.005 ETH per swap.
+- Sepolia pool prices are not market prices; the market signal comes from Ethereum mainnet pools. ETH volatility sits near the 0.5 rule limit, so a trade can be blocked on a normal day.
+- The server holds the demo keys (custodial). Judge mode only answers for the demo account.
+- Not done: x402, ERC-8004 / HCS-14, ENS on Mainnet.
+
 ## Run locally
 
 Use Node.js and pnpm 9.15.0. From the repo root:
