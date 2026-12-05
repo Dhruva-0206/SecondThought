@@ -24,7 +24,10 @@ for (let run = 1; run <= RUNS; run++) {
   try {
     await page.goto(WEB + "/", { waitUntil: "networkidle" });
     await page.waitForTimeout(2000);
-    if (run === RUNS) await page.screenshot({ path: "docs/screenshots/judge-landing.png" });
+    if (run === RUNS) {
+      await page.screenshot({ path: "docs/screenshots/judge-landing.png" });
+      await page.screenshot({ path: "docs/submission/1-landing.png" });
+    }
     await overflow("landing");
     await page.getByRole("link", { name: /Try it in 60 seconds/ }).click();
     await page.getByRole("button", { name: "Buy the coffee" }).click();
@@ -49,7 +52,11 @@ for (let run = 1; run <= RUNS; run++) {
     await overflow("tour");
     const links = await page.locator("section[aria-label^='Step'] a[target=_blank]").evaluateAll((as) => as.map((a) => `${a.textContent.trim()} ${a.href}`));
     console.log(links.join("\n"));
-    if (run === RUNS) await page.screenshot({ path: "docs/screenshots/judge-tour.png", fullPage: true });
+    if (run === RUNS) {
+      await page.addStyleTag({ content: "header{display:none}" }); // the sticky header would cover the cards
+      await page.screenshot({ path: "docs/screenshots/judge-tour.png", fullPage: true });
+      for (const [n, file] of [[2, "2-blocked-and-saved"], [3, "3-friend-approves"], [5, "4-trade-checked"]]) await step(n).screenshot({ path: `docs/submission/${file}.png` });
+    }
     if (errors.length) throw new Error(`page errors: ${errors.join("; ")}`);
   } catch (e) {
     failed = true;
