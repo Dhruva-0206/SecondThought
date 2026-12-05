@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
 import { chipsFor } from "./TxChip";
 import { useFriendName } from "./useFriendName";
+import { useScrollIntoView } from "./Thinking";
 
 export const verdictStyle: Record<Decision, { label: string; cls: string }> = {
   ALLOW: { label: "Allowed", cls: "border-emerald-500/50 bg-emerald-500/10 text-emerald-300" },
@@ -110,8 +111,9 @@ export function Amounts({ d }: { d: AgentDecision }) {
 export function DecisionView({ d }: { d: AgentDecision }) {
   const { state: approval, outcome } = useApproval(d);
   const friend = useFriendName();
+  const ref = useScrollIntoView<HTMLDivElement>();
   return (
-    <div className="space-y-4">
+    <div ref={ref} className="scroll-mt-28 space-y-4">
       <Bubbles d={d} />
       <div className="card space-y-3">
         <div className="flex items-start justify-between gap-3">
