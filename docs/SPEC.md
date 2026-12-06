@@ -1,3 +1,5 @@
+Planning record, superseded. For what was actually built, see README.md and docs/CONTEXT.md. x402, ERC-8004, yield and an on-chain spend cap were planned here but are not built.
+
 # SecondThought: Full Team Plan (v4)
 
 **Event:** ETHGlobal Agentic Markets (async)
