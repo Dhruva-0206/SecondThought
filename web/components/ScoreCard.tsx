@@ -21,15 +21,15 @@ export function ScoreCard({ user }: { user: string }) {
   if (!on) return null;
   const score = Number(data?.score);
   return (
-    <section className="card space-y-2 border-violet-500/30" aria-label="Discipline score">
-      <div className="text-xs uppercase tracking-wider text-muted">Discipline score · live from ENS</div>
+    <section className="space-y-2 border-line" aria-label="Discipline score">
+      <div className="label">Discipline score, live from ENS</div>
       {data?.score ? (
         <>
           <div className="flex items-end justify-between gap-3">
-            <div><span className={`text-4xl font-extrabold ${score >= 75 ? "text-emerald-300" : score >= 50 ? "text-amber-300" : "text-rose-300"}`}>{score}</span><span className="text-muted"> / 100</span></div>
-            <div className="text-right text-sm"><b className="text-lg">🔥 {data.streak}</b><div className="text-xs text-muted">decisions in a row</div></div>
+            <div><span className={`text-4xl font-extrabold ${score >= 75 ? "text-accent" : score >= 50 ? "text-slate-200" : "text-slate-200"}`}>{score}</span><span className="text-muted"> / 100</span></div>
+            <div className="text-right text-sm"><b className="num text-lg">{data.streak}</b><div className="text-xs text-muted">decisions in a row</div></div>
           </div>
-          <div className="h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-violet-400" style={{ width: `${Math.min(100, Math.max(0, score))}%` }} /></div>
+          <div className="h-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, score))}%` }} /></div>
           <p className="text-xs text-muted">
             Average of the last 20 decisions: staying within the rules or keeping a blocked amount saved scores high, buying anyway scores zero.{" "}
             <a className="underline" href={ensRecordsUrl(user)} target="_blank" rel="noreferrer">See the records ↗</a>

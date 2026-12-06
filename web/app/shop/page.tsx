@@ -12,12 +12,12 @@ import { AskByVoice } from "@/components/Voice";
 import { CartUpload } from "@/components/CartUpload";
 
 const items = [
-  { name: "Coffee", price: 250, merchant: "Corner Cafe", icon: "☕" },
-  { name: "Lunch", price: 400, merchant: "Office canteen", icon: "🍱" },
-  { name: "Late-night Zomato order", price: 800, merchant: "Zomato", icon: "🌙" },
-  { name: "Sneakers", price: 4500, merchant: "Myntra", icon: "👟" },
-  { name: "Concert ticket", price: 2500, merchant: "BookMyShow", icon: "🎟️" },
-  { name: "Laptop", price: 20000, merchant: "Croma", icon: "💻" },
+  { name: "Coffee", price: 250, merchant: "Corner Cafe" },
+  { name: "Lunch", price: 400, merchant: "Office canteen" },
+  { name: "Late-night Zomato order", price: 800, merchant: "Zomato" },
+  { name: "Sneakers", price: 4500, merchant: "Myntra" },
+  { name: "Concert ticket", price: 2500, merchant: "BookMyShow" },
+  { name: "Laptop", price: 20000, merchant: "Croma" },
 ];
 
 function Shop({ name }: { name: string }) {
@@ -41,28 +41,38 @@ function Shop({ name }: { name: string }) {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Shop</h1>
-        <p className="text-sm text-muted">Pick something. Your agents decide before any money moves.</p>
+    <div className="space-y-8">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-semibold">Shop</h1>
+        <p className="text-muted">Pick something. Your agents decide before any money moves.</p>
       </div>
       <RulesBar name={name} refresh={result?.requestId} />
-      <AskByVoice busy={busy !== null} onAsk={(item, price) => buy({ name: item, price, merchant: "Asked by voice", icon: "🎤" })} />
-      <CartUpload busy={busy !== null} onAsk={(item, price, merchant) => buy({ name: item, price, merchant, icon: "🧾" })} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="divide-y divide-line">
         {items.map((it) => (
-          <div key={it.name} className="card flex flex-col justify-between gap-3">
-            <div>
-              <div className="text-2xl" aria-hidden>{it.icon}</div>
-              <div className="mt-1 text-sm font-semibold leading-snug">{it.name}</div>
-              <div className="text-lg font-bold">{inr(it.price)}</div>
+          <li key={it.name} className="flex items-center justify-between gap-4 py-4">
+            <div className="min-w-0">
+              <div className="truncate font-medium">{it.name}</div>
+              <div className="text-xs text-muted">{it.merchant}</div>
             </div>
-            <button className="btn-primary w-full" disabled={busy !== null} onClick={() => buy(it)} aria-label={`Buy ${it.name}`}>
-              {busy === it.name ? "…" : "Buy"}
-            </button>
-          </div>
+            <div className="flex shrink-0 items-center gap-4">
+              <span className="num text-lg">{inr(it.price)}</span>
+              <button className="btn-primary min-h-10 px-5" disabled={busy !== null} onClick={() => buy(it)} aria-label={`Buy ${it.name}`}>
+                {busy === it.name ? "…" : "Buy"}
+              </button>
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
+      <details className="group">
+        <summary className="flex cursor-pointer items-center justify-between py-1 text-sm font-medium text-muted">
+          Other ways to ask
+          <svg viewBox="0 0 24 24" className="chev h-4 w-4 transition-transform duration-200" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+        </summary>
+        <div className="space-y-3 pt-4">
+          <AskByVoice busy={busy !== null} onAsk={(item, price) => buy({ name: item, price, merchant: "Asked by voice" })} />
+          <CartUpload busy={busy !== null} onAsk={(item, price, merchant) => buy({ name: item, price, merchant })} />
+        </div>
+      </details>
       {busy && <Thinking />}
       {error && <ErrorCard message={error.msg} onRetry={() => buy(error.it)} />}
       {result && <DecisionView key={result.requestId} d={result} />}

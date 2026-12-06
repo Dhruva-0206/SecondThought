@@ -1,7 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { AgentDecision, LogEntry, UserStats, VerifyResponse } from "@shared/types";
 import { api } from "@/lib/api";
+import { useFeatures } from "@/lib/features";
 import { hcsTopicUrl } from "@/lib/config";
 import { inr, recallPurchase, short } from "@/lib/format";
 import { NeedAccount } from "@/components/NeedAccount";
@@ -13,9 +15,9 @@ import { CoolOffPanel } from "@/components/CoolOff";
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="card py-3">
-      <div className="text-xs uppercase tracking-wider text-muted">{label}</div>
-      <div className="text-xl font-bold">{value}</div>
+    <div>
+      <div className="label">{label}</div>
+      <div className="num mt-1 text-2xl font-semibold">{value}</div>
       {sub && <div className="text-xs text-muted">{sub}</div>}
     </div>
   );
@@ -35,11 +37,11 @@ function VerifyButton({ id }: { id: string }) {
     );
   return state.matches ? (
     <span className="inline-flex items-center gap-2 text-xs">
-      <span className="font-semibold text-emerald-300">Verified ✓ matches HCS</span>
+      <span className="font-semibold text-accent">Verified, matches HCS</span>
       <TxChip href={state.hcsUrl} label="HCS message" tone="sky" />
     </span>
   ) : (
-    <span className="text-xs font-semibold text-rose-300">✗ mismatch with HCS</span>
+    <span className="text-xs font-semibold text-slate-200">Mismatch with HCS</span>
   );
 }
 
@@ -54,18 +56,18 @@ function Item({ d }: { d: AgentDecision }) {
   const item = d.item ?? meta?.item ?? "Purchase";
   const amt = d.amountInr ?? meta?.amountInr;
   return (
-    <details className="card group p-0 sm:p-0">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+    <details className="rule group">
+      <summary className="flex cursor-pointer items-center justify-between gap-3 py-4">
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">{item} · {amt !== undefined ? inr(amt) : `${d.amountHbar} HBAR`}</div>
+          <div className="truncate text-sm font-medium">{item} <span className="num text-muted">{amt !== undefined ? inr(amt) : `${d.amountHbar} HBAR`}</span></div>
           <div className="text-xs text-muted">{when(d.createdAt)}{approval ? ` · ${approvalText[approval]}` : ""}</div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <VerdictBadge decision={d.decision} />
-          <span className="text-muted transition group-open:rotate-90" aria-hidden>›</span>
+          <svg viewBox="0 0 24 24" className="chev h-4 w-4 text-muted transition-transform duration-200" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
         </div>
       </summary>
-      <div className="space-y-3 border-t border-line p-4">
+      <div className="space-y-4 pb-5">
         <p className="text-sm text-slate-300">{d.finalReason}</p>
         <div className="text-xs text-muted">
           {[d.amountHbar !== undefined ? `${d.amountHbar} HBAR` : "", d.usdcOut !== undefined ? `${d.usdcOut} USDC saved` : ""].filter(Boolean).join(" · ")}
@@ -84,6 +86,7 @@ function Item({ d }: { d: AgentDecision }) {
 }
 
 function History({ name }: { name: string }) {
+  const { wrapped } = useFeatures();
   const [tab, setTab] = useState<"decisions" | "log">("decisions");
   const [stats, setStats] = useState<UserStats | null>(null);
   const [items, setItems] = useState<AgentDecision[]>([]);
@@ -110,14 +113,15 @@ function History({ name }: { name: string }) {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">History</h1>
-          <p className="text-sm text-muted">{name}</p>
+          <h1 className="text-3xl font-semibold">History</h1>
+          <p className="mono text-sm text-muted">{name}</p>
         </div>
-        <TxChip href={hcsTopicUrl} label="HCS topic · HashScan" tone="sky" />
+        <TxChip href={hcsTopicUrl} label="HCS topic" />
       </div>
+      {wrapped && <div className="flex gap-4 text-sm"><Link href="/wrapped" className="text-muted underline hover:text-white">Wrapped</Link></div>}
 
       {stats && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
           <Stat label="Saved" value={inr(stats.savedTotalInr)} sub={`${stats.savedTotalHbar} HBAR`} />
           <Stat label="USDC saved" value={`${stats.savedTotalUsdc}`} sub="via SaucerSwap" />
           <Stat label="Allowed / blocked" value={`${stats.decisions.ALLOW} / ${stats.decisions.BLOCK_AND_SAVE}`} />
@@ -125,9 +129,9 @@ function History({ name }: { name: string }) {
         </div>
       )}
 
-      <div className="flex gap-1 rounded-xl border border-line p-1 text-sm">
+      <div className="flex gap-1 rounded-full bg-card p-1 text-sm">
         {([["decisions", "Decisions"], ["log", "Public log"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-lg px-3 py-1.5 font-medium ${tab === k ? "bg-white/10" : "text-muted"}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-full px-3 py-2 font-medium ${tab === k ? "bg-white/10" : "text-muted"}`}>{l}</button>
         ))}
       </div>
 
@@ -136,22 +140,22 @@ function History({ name }: { name: string }) {
       {tab === "decisions" && (
         <div className="space-y-3">
           {loading && [0, 1, 2].map((i) => <div key={i} className="card h-[68px] animate-pulse" aria-hidden />)}
-          {!loading && items.length === 0 && !error && <div className="card text-sm text-muted">No decisions yet. Try the shop.</div>}
+          {!loading && items.length === 0 && !error && <p className="text-sm text-muted">No decisions yet. Try the shop.</p>}
           {items.map((d) => <Item key={d.requestId} d={d} />)}
         </div>
       )}
 
       {tab === "log" && (
-        <div className="space-y-3">
-          <div className="card text-sm text-slate-300">
+        <div className="space-y-2">
+          <p className="pb-2 text-sm text-slate-300">
             This is everything the public can see on Hedera. Only hashes: no item, no amount, no merchant. Use <b>Verify</b> on a decision to prove its hash matches.
-          </div>
+          </p>
           {!log && !error && <div className="card animate-pulse text-sm text-muted">Reading the HCS topic…</div>}
           {log?.map((e) => (
             <div key={e.sequence} className="card py-3 font-mono text-xs">
               <div className="flex justify-between"><span>#{e.sequence}</span><span className="text-muted">{e.consensusTimestamp}</span></div>
               <div className="mt-1 break-all text-muted">request {short(e.commitment.requestId, 8, 6)}</div>
-              <div className="break-all text-emerald-300">commitment {e.commitment.commitment}</div>
+              <div className="break-all text-accent">commitment {e.commitment.commitment}</div>
             </div>
           ))}
         </div>
