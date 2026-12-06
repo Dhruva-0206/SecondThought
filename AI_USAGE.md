@@ -25,7 +25,7 @@ We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We bui
 | Checkout extension and new inputs | The [Chrome extension](extension/), [voice](web/components/Voice.tsx), [cart screenshot reading](server/agents/cart.ts) and [Telegram chat](server/telegram/chat.ts). We wrote the [feature brief](docs/prompts/overnight-wow.md) on 5 Dec, ran Claude Code against it overnight, and reviewed and merged the result in pull requests. |
 | API and Hedera | The [decision and approval handlers](server/src/), [Hedera payments, swaps, schedules and audit log](server/hedera/), [Telegram bot](server/telegram/), and [deployment setup](docs/DEPLOY.md). |
 | Web and ENS | The [Home, judge tour, Shop, Trade, Friend and History pages](web/app/), [ENS record handling](server/ens/), and [ENS permission checks](server/ens/roletest.ts). |
-| Judge tour, landing page and submission pack | The [judge tour](web/app/judge/), landing story, README, art and submission texts. We wrote the [freeze brief](docs/prompts/overnight-sell.md) on 6 Dec and ran Claude Code overnight for the judge tour, landing story, README, art and submission texts. We reviewed and merged the output in PRs #55 to #63. |
+| Judge tour, landing page and submission pack | We wrote the [freeze brief](docs/prompts/overnight-sell.md) on 6 Dec and ran Claude Code overnight for the [judge tour](web/app/judge/), landing story, README, art and submission texts. We reviewed and merged the output in PRs #55 to #63. |
 | Market data and trade execution | The [Uniswap mainnet pool reads](server/uniswap/market.ts) and [Sepolia swap code](server/uniswap/swap.ts). |
 | Submission | The [README](README.md), its diagrams and transaction references, this disclosure, and the [Uniswap feedback](FEEDBACK.md). |
 

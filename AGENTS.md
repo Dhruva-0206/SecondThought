@@ -17,6 +17,8 @@ Each folder has a default owner. Anyone may edit any folder through a PR. `share
 | `server/` (all else), `contracts/` | Dhruva | Claude Code |
 | `web/`, `ens/` | Tanishqa | Codex |
 
+Note: this table is the original plan. In practice the team used Claude and Claude Code; see AI_USAGE.md for the accurate account.
+
 ## The contract
 - `shared/types.ts` is the contract between all parts. Change it only through a PR labeled `contract-change`, and tell the team in the group chat.
 - Small, backward-compatible changes are fine. Do not merge a contract change until the other owners have seen it.
