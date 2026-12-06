@@ -1,3 +1,4 @@
+import { TxChip } from "./TxChip";
 import { DEMO_USER, RESOLVER, ensRecordsUrl, hcsTopicUrl } from "@/lib/config";
 
 const code = (path: string) => `https://github.com/Dhruva-0206/SecondThought/blob/main/${path}`;
@@ -40,16 +41,16 @@ const prizes = [
 
 export function PrizeCards() {
   return (
-    <section className="space-y-3" aria-label="Prizes">
-      <h2 className="text-lg font-bold">For partner judges</h2>
+    <section className="rule space-y-2 pt-8" aria-label="Prizes">
+      <h2 className="text-xl font-semibold">For partner judges</h2>
       {prizes.map((p) => (
-        <div key={p.name} className="card space-y-2 text-sm">
-          <div><b className="text-base">{p.name}</b> <span className="text-muted">· {p.track}</span></div>
-          <p>{p.used}</p>
-          <ul className="space-y-1">
-            {p.proofs.map(([label, url]) => <li key={url}><a className="break-words text-emerald-300 underline" href={url} target="_blank" rel="noreferrer">{label} ↗</a></li>)}
+        <div key={p.name} className="rule space-y-3 py-6 text-sm">
+          <div className="flex items-baseline justify-between gap-3"><b className="text-lg">{p.name}</b><span className="label text-right">{p.track}</span></div>
+          <p className="leading-relaxed text-slate-300">{p.used}</p>
+          <ul className="flex flex-wrap gap-2">
+            {p.proofs.map(([label, url]) => <li key={url}><TxChip href={url} label={label} /></li>)}
           </ul>
-          <ul className="space-y-1 font-mono text-xs">
+          <ul className="num space-y-1 text-xs">
             {p.paths.map((f) => <li key={f}><a className="break-all text-muted underline hover:text-white" href={code(f)} target="_blank" rel="noreferrer">{f}</a></li>)}
           </ul>
         </div>
