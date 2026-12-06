@@ -9,7 +9,7 @@ function Row({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
   return (
     <div className="flex justify-between gap-3 py-1 text-sm">
       <span className="shrink-0 text-muted">{k}</span>
-      <span className={`min-w-0 truncate text-right ${mono ? "font-mono text-xs" : ""}`} title={v}>{v || "—"}</span>
+      <span className={`min-w-0 truncate text-right ${mono ? "font-mono text-xs" : ""}`} title={v}>{v || "n/a"}</span>
     </div>
   );
 }
@@ -47,26 +47,26 @@ export function ProfileCard({ name }: { name: string }) {
 
   if (error)
     return (
-      <div className="card flex flex-wrap items-center justify-between gap-3 text-sm text-rose-300">
+      <div className="card flex flex-wrap items-center justify-between gap-3 text-sm text-slate-200">
         <span>{error}</span>
         <button className="btn-ghost" onClick={() => setNonce((n) => n + 1)}>Retry</button>
       </div>
     );
-  if (!data) return <div className="card animate-pulse text-sm text-muted">Reading {name} from ENS…{tries > 2 ? ` still waiting for the new records to show up (${tries})` : ""}</div>;
+  if (!data) return <div className="h-64 animate-pulse rounded-2xl bg-card text-sm text-muted" role="status"><span className="sr-only">Reading</span> Reading {name} from ENS…{tries > 2 ? ` still waiting for the new records to show up (${tries})` : ""}</div>;
 
   const { user, spend, save } = data;
   const verified = computeRulesHash(user) === user.rulesHash;
   return (
-    <section className="card space-y-4" aria-label="Agent profile">
+    <section className="space-y-5" aria-label="Agent profile">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs uppercase tracking-wider text-muted">Agent profile · live from ENS</div>
-          <h3 className="text-lg font-bold">{name}</h3>
+          <div className="label">Agent profile, live from ENS</div>
+          <h3 className="mono text-lg font-semibold">{name}</h3>
         </div>
         {verified ? (
-          <span className="rounded-full border border-emerald-500/40 px-3 py-1 text-xs font-semibold text-emerald-300">Rules verified ✓</span>
+          <span className="rounded-full border border-accent/40 px-3 py-1 text-xs font-semibold text-accent">Rules verified</span>
         ) : (
-          <span className="rounded-full border border-rose-500/40 px-3 py-1 text-xs font-semibold text-rose-300">Rules do not match their hash</span>
+          <span className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-slate-200">Rules do not match their hash</span>
         )}
       </div>
       <div className="divide-y divide-line">
@@ -75,19 +75,19 @@ export function ProfileCard({ name }: { name: string }) {
         <Row k="Limit per purchase" v={`₹${Number(user.perPurchaseLimit).toLocaleString("en-IN")}`} />
         <Row k="Friend who approves" v={user.friend} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="rule divide-y divide-line">
         {[
           { label: `spend.${name}`, title: "Spend agent", job: "Argues for the purchase", r: spend },
           { label: `save.${name}`, title: "Save agent", job: "Argues against waste", r: save },
         ].map(({ label, title, job, r }) => (
-          <div key={label} className="rounded-xl border border-line p-3">
+          <div key={label} className="py-3">
             <div className="text-sm font-semibold">{title}</div>
             <div className="text-xs text-muted">{job} · {r.model}</div>
             <div className="mt-1 truncate font-mono text-xs text-muted" title={label}>{label}</div>
           </div>
         ))}
       </div>
-      <details className="rounded-xl border border-line p-3 text-sm">
+      <details className="text-sm">
         <summary className="cursor-pointer text-muted">Details</summary>
         <p className="mt-2 text-xs text-muted">Anyone can recompute the rules hash from the rules above, so the rules can't be changed in secret.</p>
         <div className="mt-2 divide-y divide-line">

@@ -3,19 +3,45 @@
 @tailwind utilities;
 
 :root { color-scheme: dark; }
-html, body { background: #0a0e16; }
-body { color: #e6ebf5; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html, body { background: #0b0d10; }
+body { color: #eef1f5; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { letter-spacing: -0.02em; }
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; letter-spacing: -0.01em; }
+.mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-card p-4 sm:p-5; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-emerald-500 text-ink hover:bg-emerald-400; }
-  .btn-ghost { @apply btn border border-line text-slate-200 hover:bg-white/5; }
-  .input { @apply w-full rounded-xl border border-line bg-ink px-3 py-2.5 text-sm outline-none focus:border-emerald-500; }
+  .card { @apply rounded-2xl bg-card p-5; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-accent text-ink hover:brightness-110; }
+  .btn-ghost { @apply btn bg-white/5 text-slate-100 hover:bg-white/10; }
+  .input { @apply w-full rounded-xl border border-line bg-ink px-3.5 py-3 text-sm outline-none focus:border-accent; }
+  .label { @apply text-[11px] font-medium uppercase tracking-[0.12em] text-muted; }
+  .rule { @apply border-t border-line; }
 }
 
-/* Landing story: the order button is covered by the stop stamp. */
-.story-stop { animation: story-stop .45s cubic-bezier(.2,1.6,.4,1) 1.1s both; }
-.story-order { animation: story-press .3s ease .7s; }
-@keyframes story-stop { from { opacity: 0; transform: scale(1.5) rotate(-6deg); } to { opacity: 1; transform: none; } }
-@keyframes story-press { 50% { transform: scale(.95); } }
-@media (prefers-reduced-motion: reduce) { .story-stop, .story-order { animation: none; } }
+/* Motion: short, CSS only. Everything is off for prefers-reduced-motion. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.7) rotate(-9deg); } 60% { opacity: 1; transform: scale(0.96) rotate(-3deg); } 100% { opacity: 1; transform: scale(1) rotate(-4deg); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pulse-soft { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes press { 50% { transform: scale(0.96); background: #2a3039; } }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+.rise { animation: rise 0.3s ease-out both; }
+.stamp { animation: stamp 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.draw { stroke-dasharray: 1; animation: draw 1.4s ease-out 0.2s both; }
+.draw-fast { stroke-dasharray: 1; animation: draw 0.3s ease-out both; }
+.pulse-soft { animation: pulse-soft 1.6s ease-in-out infinite; }
+.seq { animation: rise 0.35s ease-out both; }
+.press { animation: press 0.3s ease both; }
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] > summary .chev { transform: rotate(90deg); }
+::view-transition-old(root) { animation: vt-out 0.12s ease both; }
+::view-transition-new(root) { animation: vt-in 0.18s ease 0.06s both; }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .stamp, .draw, .draw-fast, .pulse-soft, .seq, .press { animation: none; }
+  .draw, .draw-fast { stroke-dasharray: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

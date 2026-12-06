@@ -25,10 +25,10 @@ export function VoiceToggle() {
   }, [on]);
   if (!on || !canSpeak()) return null;
   return (
-    <button className="shrink-0 rounded-full border border-line px-2.5 py-1 text-sm" aria-pressed={!muted}
+    <button className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-muted hover:text-white" aria-pressed={!muted}
       aria-label={muted ? "Turn spoken second thoughts on" : "Turn spoken second thoughts off"} title="Second thought in your ear"
       onClick={() => { setMuted(!muted); setM(!muted); if (muted) say("Second thought, in your ear."); }}>
-      {muted ? "🔇" : "🔊"}
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/>{muted ? <path d="M16 9l5 6M21 9l-5 6"/> : <path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/>}</svg>
     </button>
   );
 }
@@ -43,7 +43,7 @@ export function SpeakDecision({ d }: { d: AgentDecision }) {
     say(spokenText(d));
   }, [on, d]);
   if (!on || !canSpeak()) return null;
-  return <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => say(spokenText(d))}>🔊 Hear it again</button>;
+  return <button className="btn-ghost min-h-9 px-4 py-1.5 text-xs" onClick={() => say(spokenText(d))}>Hear it again</button>;
 }
 
 // "Should I buy this?" -> speech to text -> the user checks what was heard -> the normal decision.
@@ -93,15 +93,15 @@ export function AskByVoice({ busy, onAsk }: { busy: boolean; onAsk: (item: strin
   }
 
   return (
-    <div className="card space-y-3 border-violet-500/30">
-      <button className="btn w-full border border-violet-500/50 text-violet-200 hover:bg-violet-500/10" disabled={busy} onClick={listening ? () => stop.current() : start}>
-        {listening ? "Listening… tap to stop" : "🎤 Should I buy this?"}
+    <div className="space-y-3">
+      <button className="btn-ghost w-full justify-between" disabled={busy} onClick={listening ? () => stop.current() : start}>
+        <span>{listening ? "Listening. Tap to stop" : "Ask by voice"}</span><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 18v3"/></svg>
       </button>
-      {!open && <p className="text-xs text-muted">Say the item and price, for example "Should I buy sneakers for 4500 rupees?" The answer is spoken back.</p>}
+      {!open && <p className="text-xs text-muted">Say "Should I buy sneakers for 4500 rupees?" The answer is spoken back.</p>}
       {open && (
         <form className="space-y-2" onSubmit={ask}>
           {heard && <p className="text-sm" role="status">Heard: “{heard}”</p>}
-          {note && <p className="text-xs text-amber-200" role="status">{note}</p>}
+          {note && <p className="text-xs text-slate-300" role="status">{note}</p>}
           <div className="grid grid-cols-[1fr_7rem] gap-2">
             <input className="input" aria-label="Item" placeholder="Item" value={item} maxLength={80} onChange={(e) => setItem(e.target.value)} />
             <input className="input" aria-label="Price in rupees" placeholder="₹ price" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />

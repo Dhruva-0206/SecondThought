@@ -34,10 +34,10 @@ for (let run = 1; run <= RUNS; run++) {
     await expect(1, "Allowed");
     log("1 coffee ALLOWED");
     await page.getByRole("button", { name: "Order at 1 AM" }).click();
-    await expect(2, "Blocked, saved instead");
+    await expect(2, "Blocked");
     log("2 food BLOCKED and saved");
     await page.getByRole("button", { name: /Buy the laptop/ }).click();
-    await expect(3, "Needs approval");
+    await expect(3, "Ask a friend");
     await expect(3, /Approved by the demo friend → paid/);
     log("3 laptop asked the friend, approved and paid");
     await step(4).getByRole("button", { name: /Buy anyway after cooling-off/ }).click();
@@ -45,10 +45,11 @@ for (let run = 1; run <= RUNS; run++) {
     log("4 cooling-off scheduled");
     await page.getByRole("button", { name: "Try the trade" }).click();
     await step(5).getByRole("button", { name: "Now the calm market" }).or(step(5).getByText("Calm market (demo setting")).first().waitFor({ timeout: 90000 });
-    await step(5).locator('a:has-text("Uniswap swap")').waitFor({ timeout: 90000 });
-    const verdicts = await step(5).getByText(/^(Allowed|Blocked, saved instead)$/).allInnerTexts();
-    if (verdicts.length !== 2 || !/blocked/i.test(verdicts[0]) || !/allowed/i.test(verdicts[1])) throw new Error(`trade verdicts: ${verdicts.join(" / ")}`);
-    log("5 trade BLOCKED (real market) then ALLOWED (calm), swap sent");
+    await step(5).locator('a:has-text("Uniswap swap")').first().waitFor({ timeout: 90000 });
+    const verdicts = await step(5).getByText(/^(Allowed|Blocked)$/).allInnerTexts();
+    // The real market decides the first verdict: blocked while ETH volatility is over 50%, allowed on a calm day. The calm market must always allow.
+    if (verdicts.length !== 2 || !/allowed/i.test(verdicts[1])) throw new Error(`trade verdicts: ${verdicts.join(" / ")}`);
+    log(`5 trade ${verdicts[0].toUpperCase()} (real market) then ALLOWED (calm), swap sent`);
     await overflow("tour");
     const links = await page.locator("section[aria-label^='Step'] a[target=_blank]").evaluateAll((as) => as.map((a) => `${a.textContent.trim()} ${a.href}`));
     console.log(links.join("\n"));

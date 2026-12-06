@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AgentDecision, CoolOff } from "@shared/types";
 import { api } from "@/lib/api";
 import { TxChip, chipsFor } from "./TxChip";
@@ -10,12 +10,29 @@ function clock(s: number): string {
   return h > 0 ? `${h}h ${m}m` : `${m}:${String(sec).padStart(2, "0")}`;
 }
 
+// The ring empties as the wait runs out. The full length is the longest wait seen on this page.
+// shortcut: after a reload mid-wait the ring starts full again; store startedAt on the server if that matters.
+function Ring({ secs, total }: { secs: number; total: number }) {
+  const r = 42, c = 2 * Math.PI * r;
+  return (
+    <div className="relative h-28 w-28 shrink-0">
+      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
+        <circle cx="50" cy="50" r={r} fill="none" stroke="#1f252d" strokeWidth="5" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="#34d399" strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, secs / total))} style={{ transition: "stroke-dashoffset 1s linear" }} />
+      </svg>
+      <div className="num absolute inset-0 flex items-center justify-center text-xl font-semibold">{clock(secs)}</div>
+    </div>
+  );
+}
+
 // "Buy anyway after cooling-off" for a blocked purchase: a Hedera scheduled payment the user can cancel until it runs.
 export function CoolOffPanel({ d }: { d: AgentDecision }) {
   const [c, setC] = useState<CoolOff | undefined>(d.cooloff);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [secs, setSecs] = useState(() => (d.cooloff ? left(d.cooloff.executesAt) : 0));
+  const total = useRef(1);
+  total.current = Math.max(total.current, secs);
 
   // Tick every second while waiting; once the time is up, ask the server (mirror node) every 5 s until it ran.
   useEffect(() => {
@@ -44,42 +61,43 @@ export function CoolOffPanel({ d }: { d: AgentDecision }) {
     }
   }
 
-  const err = error && <p className="text-xs text-rose-300">{error}</p>;
+  const err = error && <p className="text-xs text-slate-300">{error}</p>;
   if (!c)
     return (
-      <div className="space-y-2 rounded-xl border border-line p-3 text-sm">
-        <p className="text-muted">Still want it? Buy it after a cooling-off. You can cancel any time before it pays.</p>
-        {d.amountInr !== undefined && (
-          <p className="text-xs text-muted">Your saved ₹{d.amountInr.toLocaleString("en-IN")} stays locked. Buying anyway pays from your wallet.</p>
-        )}
-        <button className="btn-ghost px-3 py-1.5 text-xs" disabled={busy} onClick={() => run(() => api.cooloffStart(d.requestId))}>
-          {busy ? "Scheduling on Hedera…" : "Buy anyway after cooling-off"}
+      <div className="space-y-3">
+        <p className="text-sm text-muted">
+          Still want it? Buy it after a cooling-off and cancel any time before it pays.
+          {d.amountInr !== undefined && <> Your saved <span className="num">₹{d.amountInr.toLocaleString("en-IN")}</span> stays locked.</>}
+        </p>
+        <button className="btn-ghost" disabled={busy} onClick={() => run(() => api.cooloffStart(d.requestId))}>
+          {busy ? "Scheduling on Hedera" : "Buy anyway after cooling-off"}
         </button>
         {err}
       </div>
     );
 
-  const schedule = <TxChip href={c.scheduleUrl} label="Hedera schedule" hash={c.scheduleId} tone="sky" />;
+  const schedule = <TxChip href={c.scheduleUrl} label="Hedera schedule" hash={c.scheduleId} />;
   return (
-    <div className="space-y-2 rounded-xl border border-line p-3 text-sm">
+    <div className="space-y-4">
       {c.state === "WAITING" && (
         <>
-          <div>
-            {secs > 0 ? <>Cooling off. Pays {c.amountHbar} HBAR in <b className="font-mono">{clock(secs)}</b> unless you cancel.</> : "Time is up. Paying now…"}
+          <div className="flex items-center gap-5">
+            <Ring secs={secs} total={total.current} />
+            <div className="space-y-3 text-sm">
+              <div>{secs > 0 ? <>Cooling off. Pays <span className="num">{c.amountHbar}</span> HBAR unless you cancel.</> : "Time is up. Paying now"}</div>
+              {secs > 0 && (
+                <button className="btn-ghost min-h-9 px-4 py-1.5 text-xs" disabled={busy} onClick={() => run(() => api.cooloffCancel(d.requestId))}>
+                  {busy ? "Cancelling" : "Cancel, I changed my mind"}
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {schedule}
-            {secs > 0 && (
-              <button className="btn border border-rose-500/50 px-3 py-1.5 text-xs text-rose-200 hover:bg-rose-500/10" disabled={busy} onClick={() => run(() => api.cooloffCancel(d.requestId))}>
-                {busy ? "Cancelling…" : "Cancel, I changed my mind"}
-              </button>
-            )}
-          </div>
+          {schedule}
         </>
       )}
-      {c.state === "EXECUTED" && <div className="text-emerald-300">Bought after the cooling-off ✓ Paid {c.amountHbar} HBAR.</div>}
-      {c.state === "CANCELLED" && <div className="text-emerald-300">Cancelled. You changed your mind, and nothing was paid ✓</div>}
-      {c.state === "FAILED" && <div className="text-amber-300">The payment could not run.</div>}
+      {c.state === "EXECUTED" && <div className="text-sm text-accent">Bought after the cooling-off. Paid <span className="num">{c.amountHbar}</span> HBAR.</div>}
+      {c.state === "CANCELLED" && <div className="text-sm text-accent">Cancelled. You changed your mind, and nothing was paid.</div>}
+      {c.state === "FAILED" && <div className="text-sm text-slate-300">The payment could not run.</div>}
       {c.note && <div className="text-xs text-muted">{c.note}</div>}
       {c.state !== "WAITING" && <div className="flex flex-wrap gap-2">{schedule}{chipsFor({ txs: c.txs })}</div>}
       {err}

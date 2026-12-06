@@ -12,12 +12,6 @@ import { TxChip } from "@/components/TxChip";
 import { ErrorCard } from "@/components/ErrorCard";
 import { StatsStrip } from "@/components/StatsStrip";
 
-const steps = [
-  ["1", "Create your agents", "A Spend agent and a Save agent get their own ENS names and public rules."],
-  ["2", "Try to buy something", "The agents debate. A rule layer decides, an LLM argues, and every decision is hashed on Hedera."],
-  ["3", "Your friend has the last word", "Big purchases wait for a friend's ENS approval. The friend can approve or refuse, and nothing else."],
-];
-
 export default function Setup() {
   const { name, setName } = useUser();
   const router = useRouter();
@@ -47,86 +41,86 @@ export default function Setup() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <Story />
 
-      <div className="space-y-4 text-center">
-        <p className="text-lg font-bold leading-snug">
-          {TAGLINE.split(". ")[0]}. <span className="text-emerald-400">{TAGLINE.split(". ")[1]}</span>
+      <div className="seq space-y-6" style={{ animationDelay: "2.2s" }}>
+        <p className="text-lg leading-snug text-muted">
+          {TAGLINE.split(". ")[0]}. <span className="text-white">{TAGLINE.split(". ")[1]}</span>
         </p>
-        <Link href="/judge" className="btn-primary w-full py-4 text-lg">Try it in 60 seconds →</Link>
+        <Link href="/judge" className="btn-primary w-full min-h-14 text-lg">Try it in 60 seconds</Link>
       </div>
 
       <StatsStrip />
 
-      <section className="card space-y-4">
+      <section className="rule space-y-4 pt-6">
+        <h2 className="label">Your account</h2>
         {name ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs text-muted">You are</div>
-              <div className="truncate font-semibold">{name}</div>
+              <div className="mono truncate">{name}</div>
             </div>
-            <Link href="/shop" className="btn-primary">Go to the shop →</Link>
+            <Link href="/shop" className="btn-primary">Go to the shop</Link>
           </div>
         ) : (
           <div className="space-y-2">
-            <button className="btn-ghost w-full py-3" onClick={useDemo}>Explore the shop with the demo account</button>
-            <p className="text-center text-xs text-muted">{DEMO_USER} · no sign-up, no wallet</p>
+            <button className="btn-ghost w-full" onClick={useDemo}>Explore the shop with the demo account</button>
+            <p className="text-center text-xs text-muted">{DEMO_USER}, no sign-up, no wallet</p>
           </div>
         )}
 
-        <div className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />{name ? "switch account" : "or create your own"}<span className="h-px flex-1 bg-line" /></div>
-
-        <div className="space-y-2">
-          <label htmlFor="name" className="text-sm text-muted">Pick a name. No wallet needed.</label>
-          <div className="flex items-center gap-2">
-            <input
-              id="name"
-              className="input"
-              placeholder="alice"
-              value={input}
-              maxLength={20}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && input && !busy && create()}
-            />
-            <span className="shrink-0 text-sm text-muted">.{PARENT_NAME}</span>
+        <details className="rule group">
+          <summary className="flex cursor-pointer items-center justify-between py-4 text-sm font-medium">
+            {name ? "Switch account" : "Or create your own"}
+            <svg viewBox="0 0 24 24" className="chev h-4 w-4 text-muted transition-transform duration-200" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+          </summary>
+          <div className="space-y-3 pb-2">
+            <label htmlFor="name" className="text-sm text-muted">Pick a name. No wallet needed.</label>
+            <div className="flex items-center gap-2">
+              <input
+                id="name"
+                className="input"
+                placeholder="alice"
+                value={input}
+                maxLength={20}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && input && !busy && create()}
+              />
+              <span className="shrink-0 text-sm text-muted">.{PARENT_NAME}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button className="btn-ghost" disabled={busy || input.trim().length < 3} onClick={create}>
+                {busy ? "Minting your agents on Sepolia" : "Create my agents"}
+              </button>
+              {name && name !== DEMO_USER && <button className="btn-ghost" onClick={useDemo}>Use demo account</button>}
+            </div>
+            {busy && <p className="text-xs text-muted">This writes your ENS records on-chain and takes about 15 seconds.</p>}
+            {error && <ErrorCard message={error} onRetry={create} />}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-ghost" disabled={busy || input.trim().length < 3} onClick={create}>
-              {busy ? "Minting your agents on Sepolia…" : "Create my agents"}
-            </button>
-            {name && name !== DEMO_USER && <button className="btn-ghost" onClick={useDemo}>Use demo account</button>}
-          </div>
-          {busy && <p className="text-xs text-muted">This writes your ENS records on-chain and takes about 15 seconds.</p>}
-          {error && <ErrorCard message={error} onRetry={create} />}
-        </div>
+        </details>
       </section>
 
       {created && (
-        <section className="card space-y-3">
-          <h2 className="text-lg font-bold">Your agents are live ✓</h2>
-          <ul className="space-y-1 font-mono text-sm">
-            <li>{created.ensName} <span className="text-muted">(you)</span></li>
-            <li>{created.spendEnsName} <span className="text-muted">(Spend agent)</span></li>
-            <li>{created.saveEnsName} <span className="text-muted">(Save agent)</span></li>
+        <section className="rule space-y-3 pt-6">
+          <h2 className="text-lg font-semibold">Your agents are live</h2>
+          <ul className="mono space-y-1 text-sm">
+            <li>{created.ensName} <span className="text-muted">you</span></li>
+            <li>{created.spendEnsName} <span className="text-muted">Spend agent</span></li>
+            <li>{created.saveEnsName} <span className="text-muted">Save agent</span></li>
           </ul>
           <div className="flex flex-wrap gap-2">
-            {created.txs.map((t) => <TxChip key={t.txId} href={t.url} label="ENS records · Etherscan" hash={t.txId} />)}
+            {created.txs.map((t) => <TxChip key={t.txId} href={t.url} label="ENS records" hash={t.txId} />)}
           </div>
         </section>
       )}
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        {steps.map(([n, t, d]) => (
-          <div key={n} className="card">
-            <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/20 text-sm font-bold text-emerald-300">{n}</div>
-            <div className="font-semibold">{t}</div>
-            <p className="mt-1 text-sm text-muted">{d}</p>
-          </div>
-        ))}
-      </section>
-
-      {name && <ProfileCard name={name} />}
+      {name && (
+        <details className="rule group">
+          <summary className="flex cursor-pointer items-center justify-between py-4 text-sm font-medium">Your agents on ENS<svg viewBox="0 0 24 24" className="chev h-4 w-4 text-muted transition-transform duration-200" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg></summary>
+          <ProfileCard name={name} />
+        </details>
+      )}
     </div>
   );
 }

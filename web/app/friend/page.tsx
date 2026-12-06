@@ -144,7 +144,7 @@ export default function FriendPage() {
             <button className="btn-primary w-full sm:w-auto" disabled={connecting || connectors.length === 0} onClick={() => connect({ connector: connectors[0], chainId: sepolia.id })}>
               {connecting ? "Check MetaMask…" : "Connect MetaMask"}
             </button>
-            {connectError && <p className="text-sm text-rose-300">{connectError.message.split("\n")[0]}</p>}
+            {connectError && <p className="text-sm text-slate-200">{connectError.message.split("\n")[0]}</p>}
             <p className="text-xs text-muted">Sepolia only. The web app never sees a key.</p>
           </>
         ) : (
@@ -153,10 +153,10 @@ export default function FriendPage() {
             {wrongChain ? (
               <button className="btn-primary" disabled={switching} onClick={() => switchChain({ chainId: sepolia.id })}>Switch to Sepolia</button>
             ) : (
-              <div className="text-emerald-300">Connected on Sepolia ✓</div>
+              <div className="text-accent">Connected on Sepolia</div>
             )}
             {notFriend && (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-200">
+              <div className="rounded-lg border border-line bg-white/5 px-3 py-2 text-slate-200">
                 This wallet is not {friendName}. ENS will only accept answers from the friend's wallet ({friendAddr.slice(0, 8)}…).
               </div>
             )}
@@ -190,14 +190,14 @@ export default function FriendPage() {
                   <div className="text-sm text-muted">{item}</div>
                   <div className="text-2xl font-bold">{amt !== undefined ? inr(amt) : `${d.amountHbar} HBAR`}</div>
                 </div>
-                <span className="rounded-full border border-sky-500/50 bg-sky-500/10 px-3 py-1 text-xs font-bold uppercase text-sky-300">Needs approval</span>
+                <span className="rounded-full border border-line bg-white/5 px-3 py-1 text-xs font-bold uppercase text-slate-200">Needs approval</span>
               </div>
               <p className="text-sm text-slate-300">{d.saveAgentSays}</p>
               <div className="grid grid-cols-2 gap-2">
                 <button className="btn-primary" disabled={!!whyDisabled || busyId !== null} onClick={() => answer(d, "APPROVED")}>
                   {busyId === d.requestId ? "Signing…" : "Approve"}
                 </button>
-                <button className="btn border border-rose-500/50 text-rose-200 hover:bg-rose-500/10" disabled={!!whyDisabled || busyId !== null} onClick={() => answer(d, "REFUSED")}>
+                <button className="btn border border-line text-slate-200 hover:bg-white/5" disabled={!!whyDisabled || busyId !== null} onClick={() => answer(d, "REFUSED")}>
                   Refuse
                 </button>
               </div>
@@ -205,7 +205,7 @@ export default function FriendPage() {
             </div>
           );
         })}
-        {actionError && <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{actionError}</div>}
+        {actionError && <div className="rounded-xl border border-line bg-white/5 px-4 py-3 text-sm text-slate-200">{actionError}</div>}
         {lastTx && (
           <div className="card flex flex-wrap items-center gap-2 text-sm">
             <span>{lastTx.text}.</span>
@@ -218,31 +218,31 @@ export default function FriendPage() {
             {done.map(({ d, state }) => (
               <div key={d.requestId} className="card flex items-center justify-between gap-3 py-3 text-sm">
                 <span className="truncate">{d.item ?? recallPurchase(d.requestId)?.item ?? "purchase"} · {d.amountInr !== undefined ? inr(d.amountInr) : `${d.amountHbar} HBAR`}</span>
-                <span className={state === "APPROVED" ? "text-emerald-300" : "text-rose-300"}>{state === "APPROVED" ? "Approved ✓" : "Refused ✗"}</span>
+                <span className={state === "APPROVED" ? "text-accent" : "text-slate-200"}>{state === "APPROVED" ? "Approved" : "Refused"}</span>
               </div>
             ))}
           </div>
         )}
       </section>
 
-      <section className="card space-y-3 border-amber-500/30">
+      <section className="card space-y-3 border-line">
           <h2 className="font-semibold">4. What a friend can NOT do</h2>
           <p className="text-sm text-muted">A friend can answer approvals. Can they also loosen the rules, like raising the spending limit? Try it. This is a safe simulation as {friendLabel}: nothing is signed or sent.</p>
-          <button className="btn border border-amber-500/60 text-amber-200 hover:bg-amber-500/10" disabled={!asWho || trying} onClick={tryChangeLimit}>
+          <button className="btn border border-line text-slate-200 hover:bg-white/5" disabled={!asWho || trying} onClick={tryChangeLimit}>
             {trying ? "Trying…" : "Try to change their spending limit"}
           </button>
           {blocked && "reason" in blocked && (
-            <div role="alert" data-testid="blocked-card" className="rounded-2xl border-2 border-rose-500 bg-rose-500/15 p-4">
-              <div className="text-lg font-extrabold text-rose-200">⛔ Blocked</div>
-              <p className="mt-1 text-sm text-rose-100">As a friend you can only approve or refuse. You cannot change their rules.</p>
-              <p className="mt-3 break-words font-mono text-xs text-rose-200/80">
+            <div role="alert" data-testid="blocked-card" className="rounded-2xl border-2 border-line bg-white/5 p-4">
+              <div className="text-lg font-extrabold text-slate-200">⛔ Blocked</div>
+              <p className="mt-1 text-sm text-slate-200">As a friend you can only approve or refuse. You cannot change their rules.</p>
+              <p className="mt-3 break-words font-mono text-xs text-slate-200/80">
                 setText({user}, "perPurchaseLimit", "{NEW_LIMIT}") → {blocked.reason}
               </p>
-              <p className="mt-2 text-xs text-rose-200/70">Rejected by the ENS resolver on Sepolia before anything was sent.</p>
+              <p className="mt-2 text-xs text-slate-200/70">Rejected by the ENS resolver on Sepolia before anything was sent.</p>
             </div>
           )}
           {blocked && "unexpected" in blocked && (
-            <div className="rounded-xl border border-amber-500 bg-amber-500/10 p-3 text-sm text-amber-200">Unexpected: the resolver would accept this. Nothing was sent. Check the resolver permissions.</div>
+            <div className="rounded-xl border border-line bg-white/5 p-3 text-sm text-slate-200">Unexpected: the resolver would accept this. Nothing was sent. Check the resolver permissions.</div>
           )}
         </section>
     </div>

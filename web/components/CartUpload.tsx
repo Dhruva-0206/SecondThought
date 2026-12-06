@@ -50,14 +50,14 @@ export function CartUpload({ busy, onAsk }: { busy: boolean; onAsk: (item: strin
   }
 
   return (
-    <div className="card space-y-3 border-sky-500/30">
-      <label className={`btn w-full cursor-pointer border border-sky-500/50 text-sky-200 hover:bg-sky-500/10 ${reading || busy ? "pointer-events-none opacity-50" : ""}`}>
-        {reading ? "Reading your cart…" : "📸 Upload a cart screenshot"}
+    <div className="space-y-3">
+      <label className={`btn-ghost w-full cursor-pointer justify-between ${reading || busy ? "pointer-events-none opacity-50" : ""}`}>
+        <span>{reading ? "Reading your cart" : "Upload a cart screenshot"}</span><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/></svg>
         <input type="file" accept="image/*" className="sr-only" aria-label="Upload a cart screenshot" disabled={reading || busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
-      {!preview && !note && <p className="text-xs text-muted">From any shopping or food app. The picture is read by the AI model and not stored by us.</p>}
-      {preview && <img src={preview} alt="Your screenshot" className="mx-auto max-h-40 rounded-lg border border-line" />}
-      {note && <p className="text-xs text-amber-200" role="status">{note}</p>}
+      {!preview && !note && <p className="text-xs text-muted">Read by the AI model, not stored by us.</p>}
+      {preview && <img src={preview} alt="Your screenshot" className="max-h-40 rounded-lg" />}
+      {note && <p className="text-xs text-slate-300" role="status">{note}</p>}
       {cart && (
         <form className="space-y-2" onSubmit={ask}>
           <p className="text-xs text-muted" role="status">Read from {cart.merchant}. Check it, then ask.</p>

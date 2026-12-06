@@ -36,24 +36,17 @@ export function RulesBar({ name, refresh }: { name: string; refresh?: string }) 
     return () => { stop = true; };
   }, [name, refresh]);
 
-  if (!bar) return <div className="h-[74px] animate-pulse rounded-2xl border border-line bg-card" aria-hidden />;
+  if (!bar) return <div className="h-[84px] animate-pulse rounded-2xl bg-card" aria-hidden />;
   const pct = bar.goalAmount > 0 ? Math.min(100, Math.round((bar.saved / bar.goalAmount) * 100)) : 0;
   return (
-    <div className="grid grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-card text-xs" aria-label="Your rules">
-      <div className="px-3 py-3">
-        <div className="text-muted">Per buy limit</div>
-        <div className="mt-0.5 text-sm font-semibold">{inr(bar.limit)}</div>
+    <div className="space-y-3" aria-label="Your rules">
+      <div className="grid grid-cols-3 gap-4">
+        <div><div className="label">Per buy</div><div className="num mt-1 text-lg">{inr(bar.limit)}</div></div>
+        <div><div className="label">Left</div><div className="num mt-1 text-lg">{inr(bar.left)}</div></div>
+        <div><div className="label truncate">{bar.goal || "Goal"}</div><div className="num mt-1 text-lg">{inr(bar.saved)}</div></div>
       </div>
-      <div className="px-3 py-3">
-        <div className="text-muted">Left this month</div>
-        <div className="mt-0.5 text-sm font-semibold">{inr(bar.left)} <span className="font-normal text-muted">of {inr(bar.budget)}</span></div>
-      </div>
-      <div className="px-3 py-3">
-        <div className="truncate text-muted">{bar.goal || "Goal"}</div>
-        <div className="mt-0.5 text-sm font-semibold">{inr(bar.saved)} <span className="font-normal text-muted">of {inr(bar.goalAmount)}</span></div>
-        <div className="mt-1.5 h-1 rounded-full bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Goal progress">
-          <div className="h-1 rounded-full bg-emerald-400" style={{ width: `${pct}%` }} />
-        </div>
+      <div className="h-1 rounded-full bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Goal progress">
+        <div className="h-1 rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

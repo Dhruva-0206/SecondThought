@@ -24,7 +24,7 @@ console.log("read in", ((Date.now() - t) / 1000).toFixed(1), "s:", await page.ge
 await page.screenshot({ path: "docs/screenshots/wow-cart-read.png" });
 t = Date.now();
 await page.getByRole("button", { name: "Ask my agents" }).click();
-const verdict = page.getByText(/^(Allowed|Blocked, saved instead|Needs approval)$/i).first();
+const verdict = page.getByText(/^(Allowed|Blocked|Ask a friend)$/i).first();
 await verdict.waitFor({ timeout: 90000 });
 console.log("decision:", await verdict.textContent(), "in", ((Date.now() - t) / 1000).toFixed(1), "s");
 console.log("overflow px:", await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth));
