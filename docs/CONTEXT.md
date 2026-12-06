@@ -1,6 +1,7 @@
 # Current state (rewrite this file, do not append; max 60 lines)
 
-Updated: Sun 6 Dec 2026, IST. Deadline: submit by Sun 6 Dec, 6 PM IST.
+Updated: Sun 6 Dec 2026, IST. Deadline: submit by Sun 6 Dec, 5:30 PM IST (internal target).
+Last merged PR: #68.
 
 ## Live
 - FEATURE FREEZE since 6 Dec: only clarity, polish and fixes.
