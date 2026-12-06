@@ -48,14 +48,19 @@ function enqueue<T>(role: Role, run: () => Promise<T>): Promise<T> {
   queues[role] = p.catch(() => undefined);
   return p;
 }
+// The gas limit with `pct` percent headroom on top of the estimate.
+export const bufferedGas = (estimate: bigint, pct: number): bigint => (estimate * BigInt(100 + pct)) / 100n;
+
 export function send(
   role: Role,
-  call: { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint },
+  { gasBufferPct, ...call }: { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint; gasBufferPct?: number },
 ): Promise<TxRef> {
   const run = async (): Promise<TxRef> => {
     const w = wallet(role);
     const { request } = await publicClient().simulateContract({ ...call, account: w.account } as never);
-    const hash = await w.writeContract(request as never);
+    // Headroom for state that moves between the estimate and the block (an earlier swap shifting the pool's price).
+    const gas = gasBufferPct === undefined ? undefined : bufferedGas(await publicClient().estimateContractGas({ ...call, account: w.account } as never), gasBufferPct);
+    const hash = await w.writeContract({ ...(request as object), ...(gas ? { gas } : {}) } as never);
     const receipt = await publicClient().waitForTransactionReceipt({ hash });
     if (receipt.status !== "success") throw new Error(`transaction reverted: ${hash}`);
     return { chain: "sepolia", kind: "ENS", txId: hash, url: etherscanTx(hash) };
