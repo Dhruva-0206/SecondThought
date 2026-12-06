@@ -10,7 +10,7 @@ const VERDICT: Record<Decision, string> = {
   BLOCK_AND_SAVE: "Blocked, and saved instead.",
   NEEDS_APPROVAL: "This one needs your friend.",
 };
-export const spokenText = (d: AgentDecision) => `${VERDICT[d.decision]} ${d.futureYouSays ?? d.finalReason}`;
+export const spokenText = (d: AgentDecision) => `${VERDICT[d.decision]} ${d.futureYouSays ?? ""}`.trim(); // the short verdict and the Future You line, not the whole reason
 
 // Header switch. It also unlocks speech on the first tap anywhere (needed on iPhone).
 export function VoiceToggle() {

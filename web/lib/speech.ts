@@ -8,14 +8,36 @@ export const setMuted = (m: boolean) => {
   if (m && canSpeak()) speechSynthesis.cancel();
 };
 
+// Best installed voice: natural/neural first, then the common good ones, then the browser default.
+const PREFER: ((v: SpeechSynthesisVoice) => boolean)[] = [
+  (v) => /^Microsoft .*Online \(Natural\)/.test(v.name) && /en-IN/i.test(v.lang),
+  (v) => /^Microsoft .*Online \(Natural\)/.test(v.name) && /en-US/i.test(v.lang),
+  (v) => /^Microsoft .*Online \(Natural\)/.test(v.name) && /^en/i.test(v.lang),
+  (v) => v.name === "Google UK English Female",
+  (v) => v.name === "Google US English",
+  (v) => v.name === "Samantha",
+];
+let voice: SpeechSynthesisVoice | undefined;
+const pick = () => {
+  const all = speechSynthesis.getVoices();
+  for (const ok of PREFER) { const v = all.find(ok); if (v) return (voice = v); }
+  return (voice = undefined);
+};
+if (canSpeak()) { pick(); speechSynthesis.addEventListener("voiceschanged", pick); } // the list often loads after the page
+
 export function say(text: string) {
   if (!canSpeak()) return;
   speechSynthesis.cancel();
-  // "₹4,500" is read badly by many voices.
-  const u = new SpeechSynthesisUtterance(text.replace(/₹\s?([\d,]+(?:\.\d+)?)/g, "$1 rupees"));
-  u.lang = "en-IN";
-  u.rate = 0.98;
-  speechSynthesis.speak(u);
+  // "₹4,500" is read badly by many voices. One utterance per sentence gives a short natural pause between them.
+  const clean = text.replace(/₹\s?([\d,]+(?:\.\d+)?)/g, "$1 rupees");
+  for (const part of clean.match(/[^.!?]+[.!?]*/g) ?? [clean]) {
+    if (!part.trim()) continue;
+    const u = new SpeechSynthesisUtterance(part.trim());
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-IN";
+    u.rate = 0.95;
+    u.pitch = 1;
+    speechSynthesis.speak(u);
+  }
 }
 
 // iOS Safari only lets a page speak after it spoke once inside a tap; the decision arrives seconds later.
