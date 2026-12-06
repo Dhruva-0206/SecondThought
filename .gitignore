@@ -17,3 +17,4 @@ web/next-env.d.ts
 # local UX scan screenshots
 docs/scan-shots/
 .next-live/
+docs/video/clips/
