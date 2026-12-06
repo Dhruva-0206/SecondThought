@@ -1,4 +1,4 @@
-// Demo config loader. TODO: UserRules come from ENS later (issue #12).
+// Demo config loader. UserRules are read from ENS (PR #39); this file is the demo default.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import type { UserRules } from "../../shared/types.ts";

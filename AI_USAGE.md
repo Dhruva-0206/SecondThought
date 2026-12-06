@@ -1,6 +1,6 @@
 # How we used AI
 
-We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We built SecondThought during ETHGlobal Agentic Markets 2026. We set the product direction and made the decisions about what the agents and the friend could do. Claude, Claude Code and Codex helped us plan, implement, test and document the project.
+We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We built SecondThought during ETHGlobal Agentic Markets 2026. We set the product direction and made the decisions about what the agents and the friend could do. Claude and Claude Code helped us plan, implement, test and document the project.
 
 ## Tools
 
@@ -8,7 +8,6 @@ We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We bui
 |---|---|
 | Claude | Shantanu used it to plan the build, define the shared API, and work on the decision engine, prompts and Uniswap integration. |
 | Claude Code | Dhruva used it to build and test the API, Hedera transactions and Telegram approval flow, and to work through deployment issues. |
-| Codex | Tanishqa used it for the Next.js app, ENS integration, tests, code review and submission documentation. |
 
 ## What we decided and did ourselves
 
@@ -23,10 +22,10 @@ We are Dhruva Somen Chakrabarty, Shantanu Somwanshi and Tanishqa Chopade. We bui
 |---|---|
 | Planning and interfaces | The [project spec](docs/SPEC.md), [decision log](docs/DECISIONS.md), [shared API types](shared/types.ts), and [mock API](server/mock/). |
 | Decision engine | The [spending and trading rules](server/agents/rules.ts), [LLM integration](server/agents/llm.ts), and [Spend, Save and Future You prompts](server/agents/prompts/). |
-| Checkout extension and new inputs | The [Chrome extension](extension/), [voice](web/components/Voice.tsx), [cart screenshot reading](server/agents/cart.ts) and [Telegram chat](server/telegram/chat.ts), built with Claude Code in an unattended night session on 5 Dec from the [feature brief](docs/prompts/overnight-wow.md). |
+| Checkout extension and new inputs | The [Chrome extension](extension/), [voice](web/components/Voice.tsx), [cart screenshot reading](server/agents/cart.ts) and [Telegram chat](server/telegram/chat.ts). We wrote the [feature brief](docs/prompts/overnight-wow.md) on 5 Dec, ran Claude Code against it overnight, and reviewed and merged the result in pull requests. |
 | API and Hedera | The [decision and approval handlers](server/src/), [Hedera payments, swaps, schedules and audit log](server/hedera/), [Telegram bot](server/telegram/), and [deployment setup](docs/DEPLOY.md). |
 | Web and ENS | The [Home, judge tour, Shop, Trade, Friend and History pages](web/app/), [ENS record handling](server/ens/), and [ENS permission checks](server/ens/roletest.ts). |
-| Judge tour, landing page and submission pack | The [judge tour](web/app/judge/), landing story, README, art and submission texts, written by Claude Code in an unattended night session on 6 Dec from the [freeze brief](docs/prompts/overnight-sell.md). |
+| Judge tour, landing page and submission pack | The [judge tour](web/app/judge/), landing story, README, art and submission texts. We wrote the [freeze brief](docs/prompts/overnight-sell.md) on 6 Dec and ran Claude Code overnight for the judge tour, landing story, README, art and submission texts. We reviewed and merged the output in PRs #55 to #63. |
 | Market data and trade execution | The [Uniswap mainnet pool reads](server/uniswap/market.ts) and [Sepolia swap code](server/uniswap/swap.ts). |
 | Submission | The [README](README.md), its diagrams and transaction references, this disclosure, and the [Uniswap feedback](FEEDBACK.md). |
 

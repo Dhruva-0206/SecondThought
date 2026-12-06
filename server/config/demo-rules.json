@@ -1,5 +1,5 @@
 {
-  "_note": "Demo persona and rule thresholds. TODO: UserRules come from ENS (issue #12). No secrets here. This file is hashed into rulesHash.",
+  "_note": "Demo persona and rule thresholds. UserRules are read from ENS (PR #39); this file is the demo default. No secrets here. This file is hashed into rulesHash.",
   "persona": { "name": "Dhruva", "salaryInr": 60000, "age": 21 },
   "rules": {
     "ensName": "demo.secondthought.eth",
