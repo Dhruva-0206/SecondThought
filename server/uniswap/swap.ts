@@ -22,6 +22,8 @@ export const SEPOLIA_TOKENS: Record<string, { address: Address; decimals: number
 
 export const MAX_ETH_PER_SWAP = 0.005;
 export const SLIPPAGE_PCT = 2;
+// A swap right after another one can cross more ticks than estimated and run out of gas (Sepolia tx 0x0a602a…).
+export const SWAP_GAS_BUFFER_PCT = 30;
 
 const quoterAbi = parseAbi([
   "function quoteExactInputSingle((address tokenIn, address tokenOut, uint256 amountIn, uint24 fee, uint160 sqrtPriceLimitX96) params) returns (uint256 amountOut, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed, uint256 gasEstimate)",
@@ -62,7 +64,7 @@ export async function swapEthForToken(tokenOut: string, wantedEth: number): Prom
     info.minOut = fromUnits(minOut, tok.decimals);
 
     const tx = await send("SERVER", {
-      address: UNISWAP_SEPOLIA.swapRouter02, abi: routerAbi, functionName: "exactInputSingle", value: amountIn,
+      address: UNISWAP_SEPOLIA.swapRouter02, abi: routerAbi, functionName: "exactInputSingle", value: amountIn, gasBufferPct: SWAP_GAS_BUFFER_PCT,
       args: [{ tokenIn: UNISWAP_SEPOLIA.weth9, tokenOut: tok.address, fee: tok.fee, recipient: server, amountIn, amountOutMinimum: minOut, sqrtPriceLimitX96: 0n }],
     });
     const receipt = await publicClient().getTransactionReceipt({ hash: tx.txId as `0x${string}` });
